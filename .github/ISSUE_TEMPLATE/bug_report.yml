@@ -1,0 +1,56 @@
+name: Bug report
+description: Something crashes, looks wrong or does not react
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "Please do not upload game files or saves with personal data."
+  - type: input
+    id: phone
+    attributes:
+      label: Phone
+      placeholder: Google Pixel 9a
+    validations: { required: true }
+  - type: input
+    id: android
+    attributes:
+      label: Android version
+      placeholder: "17"
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Version of the port
+    validations: { required: true }
+  - type: dropdown
+    id: controls
+    attributes:
+      label: Controls
+      options: [Touch, Gamepad, Both]
+    validations: { required: true }
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of problem?
+      options: [Crash or freeze, Graphics, Controls, Sound, Saving or loading, Speed, Other]
+    validations: { required: true }
+  - type: input
+    id: where
+    attributes:
+      label: Where in the game?
+      description: Level and room, or the menu
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do just before, and what did you expect?
+    validations: { required: true }
+  - type: dropdown
+    id: again
+    attributes:
+      label: Does it happen again?
+      options: [Every time, Sometimes, Only once]
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshot or log

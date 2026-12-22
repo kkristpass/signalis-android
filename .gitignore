@@ -1,0 +1,12 @@
+# Never add game files or builds
+*.apk
+*.aab
+*.unity3d
+*.assets
+*.resS
+*.bank
+*.dll
+*.so
+*.log
+__pycache__/
+/save*/
