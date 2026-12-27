@@ -26,7 +26,7 @@ public static class PortBuild
         var g = BuildTargetGroup.Android;
         PlayerSettings.SetApplicationIdentifier(g, PackageId);
         PlayerSettings.productName = release ? "SIGNALIS" : "SIGNALIS (port dev)";
-        PlayerSettings.bundleVersion = release ? "0.2.0" : "0.1.0-dev";
+        PlayerSettings.bundleVersion = release ? "0.2.2" : "0.1.0-dev";
         PlayerSettings.Android.bundleVersionCode = 1; // Gradle rejects versionCode 0 (project default)
         // The PC build's default cursor texture is not CPU-readable/RGBA32, which logs a build error (StrictMode fail)
         // and a runtime warning. Touch devices have no cursor, so drop it.
@@ -61,6 +61,15 @@ public static class PortBuild
         // Graphics: Vulkan primary, GLES3 fallback. No GLES2.
         PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
         PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.Vulkan, GraphicsDeviceType.OpenGLES3 });
+        // Unity's Android defaults are simpler than the PC game's settings: low or medium Standard shader (675 materials use it),
+        // no detail normals, no reflection blending, R11G11B10 instead of half-float HDR. Use the PC values here too (P9-026).
+        foreach (var tier in new[] { GraphicsTier.Tier1, GraphicsTier.Tier2, GraphicsTier.Tier3 })
+        {
+            var pc = UnityEditor.Rendering.EditorGraphicsSettings.GetTierSettings(BuildTargetGroup.Standalone, tier);
+            UnityEditor.Rendering.EditorGraphicsSettings.SetTierSettings(g, tier, pc);
+            var t = UnityEditor.Rendering.EditorGraphicsSettings.GetTierSettings(g, tier);
+            Debug.Log($"[PortBuild] {tier}: same as PC={t.Equals(pc)} quality={t.standardShaderQuality} hdrMode={t.hdrMode} detail={t.detailNormalMap} cascades={t.cascadedShadowMaps}");
+        }
         PlayerSettings.colorSpace = PlayerSettings.colorSpace; // keep the game's setting; logged below
 
         var existing = PlayerSettings.GetScriptingDefineSymbolsForGroup(g)

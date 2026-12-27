@@ -10,7 +10,7 @@ Last updated: 2026-12-27
 
 ## Seen working on the phone
 
-App 0.2.1 was seen starting and playing the opening, with files converted by 0.2.0 (same converter). The other points were seen in older test versions.
+App 0.2.1 was seen starting and playing the opening. The other points were seen in older test versions. App 0.2.2 has not been started on a phone yet.
 
 - Converting the PC files, and starting the converted game
 - Start, title, menus, loading a save
@@ -21,6 +21,7 @@ App 0.2.1 was seen starting and playing the opening, with files converted by 0.2
 ## Checked on a PC, not yet on a phone
 
 - Enemies find their way in all ten levels that have them, after the pathfinding library was replaced
+- 0.2.2: footsteps and position sounds that did not react in some areas, two picture effects, and light and picture settings now the same as in the PC game. These settings may be slower on some phones.
 - Clear messages for wrong, missing or damaged game files
 
 ## Known gaps
