@@ -10,7 +10,7 @@ Last updated: 2026-12-27
 
 ## Seen working on the phone
 
-The game itself was seen running in an older test version of the app.
+App 0.2.1 was seen starting and playing the opening, with files converted by 0.2.0 (same converter). The other points were seen in older test versions.
 
 - Converting the PC files, and starting the converted game
 - Start, title, menus, loading a save
@@ -25,7 +25,6 @@ The game itself was seen running in an older test version of the app.
 
 ## Known gaps
 
-- App 0.2.0 converted the files on the phone, but the game crashed at start. 0.2.1 fixes the cause we found. It has not been started on a phone yet.
 - Converting while another app is open is built in, but not tried on a phone yet.
 - The screen for changing buttons does not work. The default buttons do.
 - Some marks on walls and floors (193 decals) are not shown.
