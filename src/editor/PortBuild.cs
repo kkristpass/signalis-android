@@ -19,12 +19,14 @@ public static class PortBuild
     static readonly string[] Defines = { "DISABLESTEAMWORKS", "PORT_ANDROID", "PORT_NO_STEAM_INPUT", "PORT_NO_ACHIEVEMENTS" };
 
     [MenuItem("Port/Apply Android Settings")]
-    public static void ApplyAndroidSettings()
+    public static void ApplyAndroidSettings() { ApplyAndroidSettings(false); }
+
+    static void ApplyAndroidSettings(bool release)
     {
         var g = BuildTargetGroup.Android;
         PlayerSettings.SetApplicationIdentifier(g, PackageId);
-        PlayerSettings.productName = "SIGNALIS (port dev)";
-        PlayerSettings.bundleVersion = "0.1.0-dev";
+        PlayerSettings.productName = release ? "SIGNALIS" : "SIGNALIS (port dev)";
+        PlayerSettings.bundleVersion = release ? "0.2.0" : "0.1.0-dev";
         PlayerSettings.Android.bundleVersionCode = 1; // Gradle rejects versionCode 0 (project default)
         // The PC build's default cursor texture is not CPU-readable/RGBA32, which logs a build error (StrictMode fail)
         // and a runtime warning. Touch devices have no cursor, so drop it.
@@ -41,7 +43,7 @@ public static class PortBuild
         PlayerSettings.SplashScreen.overlayOpacity = 0f;
         PlayerSettings.SetScriptingBackend(g, ScriptingImplementation.IL2CPP);
         PlayerSettings.SetManagedStrippingLevel(g, ManagedStrippingLevel.Low);
-        PlayerSettings.SetIl2CppCompilerConfiguration(g, Il2CppCompilerConfiguration.Debug);
+        PlayerSettings.SetIl2CppCompilerConfiguration(g, release ? Il2CppCompilerConfiguration.Release : Il2CppCompilerConfiguration.Debug);
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
         PlayerSettings.Android.minSdkVersion = (AndroidSdkVersions)MinSdk;
         PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)TargetSdk;
@@ -69,7 +71,7 @@ public static class PortBuild
         // Dev builds compile with DEVELOPMENT_BUILD, so FMOD's C# wrapper loads the logging libs (libfmodL.so).
         // FMOD's build preprocessor picks which .so files to pack from this editor flag, not from BuildOptions,
         // so it must match or the APK ships libfmod.so and FMOD fails with "libfmodL.so not found".
-        EditorUserBuildSettings.development = true;
+        EditorUserBuildSettings.development = !release;
         EditorUserBuildSettings.buildAppBundle = false;
         EditorUserBuildSettings.exportAsGoogleAndroidProject = false;
         AssetDatabase.SaveAssets();
@@ -78,11 +80,16 @@ public static class PortBuild
                   $"gfx=Vulkan,GLES3 colorSpace={PlayerSettings.colorSpace} defines={PlayerSettings.GetScriptingDefineSymbolsForGroup(g)}");
     }
 
-    public static void BuildDevApk()
+    /// <summary>The build that goes into the launcher for players: no debugging, FMOD without its logging libraries.</summary>
+    public static void BuildReleaseApk() { Build(true); }
+
+    public static void BuildDevApk() { Build(false); }
+
+    static void Build(bool release)
     {
-        ApplyAndroidSettings();
+        ApplyAndroidSettings(release);
         var startScene = Arg("-portStartScene");
-        var outPath = Arg("-portOut") ?? @"C:\signalis\build\signalis-dev-arm64.apk";
+        var outPath = Arg("-portOut") ?? (release ? @"C:\signalis\build\signalis-release-arm64.apk" : @"C:\signalis\build\signalis-dev-arm64.apk");
         Directory.CreateDirectory(Path.GetDirectoryName(outPath));
 
         var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToList();
@@ -108,7 +115,7 @@ public static class PortBuild
             locationPathName = outPath,
             target = BuildTarget.Android,
             targetGroup = BuildTargetGroup.Android,
-            options = BuildOptions.Development  // no StrictMode: original [ExecuteInEditMode] scripts (postVHSPro.OnDestroy) log edit-only errors during scene processing
+            options = release ? BuildOptions.None : BuildOptions.Development  // no StrictMode: original [ExecuteInEditMode] scripts (postVHSPro.OnDestroy) log edit-only errors during scene processing
         };
         var report = BuildPipeline.BuildPlayer(opts);
         var s = report.summary;

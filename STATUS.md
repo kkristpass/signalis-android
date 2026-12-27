@@ -1,29 +1,31 @@
 # Status
 
-Last updated: 2026-12-22
+Last updated: 2026-12-27
 
 ## Tested phones
 
 | Phone | Android | GPU | Result |
 |---|---|---|---|
-| Google Pixel 9a | 17 | Mali-G715 (Vulkan) | Runs, in testing |
+| Google Pixel 9a | 17 | Mali-G715 (Vulkan) | Converts and runs. Only short tests so far |
 
 ## Seen working on the phone
 
+- Converting the PC files, and starting the converted game
 - Start, title, menus, loading a save
 - Walking, doors, inventory, map, notes, pause, the pattern lock puzzle
 - Sound and music
 - Xbox Wireless Controller
 
-## Changed recently, still to be confirmed on the phone
+## Checked on a PC, not yet on a phone
 
-- Touch controls: tapping menu entries, picking a save, dragging the map
-- Saving no longer hangs
-- Crash when loading late-game saves (marks projected by some weapons)
+- Enemies find their way in all ten levels that have them, after the pathfinding library was replaced
+- Clear messages for wrong, missing or damaged game files
 
 ## Known gaps
 
+- Converting while another app is open is built in, but not tried on a phone yet.
 - The screen for changing buttons does not work. The default buttons do.
+- Some marks on walls and floors (193 decals) are not shown.
 - Steam features (achievements, cloud saves) are off.
 - Most of the later levels have not been played on a phone.
 - Snapdragon and Exynos phones have not been tried.
