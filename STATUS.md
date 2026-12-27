@@ -10,11 +10,12 @@ Last updated: 2026-12-27
 
 ## Seen working on the phone
 
-App 0.2.2 was seen converting the files, starting and playing the opening. The other points were seen in older test versions.
+App 0.2.4 was seen converting the files, starting and playing the opening part. Some of the other points were seen in older test versions only.
 
 - Converting the PC files, and starting the converted game
 - Start, title, menus, loading a save
 - Walking, doors, inventory, map, notes, pause, the pattern lock puzzle
+- 0.2.4: skipping the snow cutscene goes on to the storm, and the buttons of the cryo pod panel look smooth
 - Sound and music
 - Xbox Wireless Controller
 
