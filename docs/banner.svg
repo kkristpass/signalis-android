@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" role="img" aria-label="SIGNALIS on Android, unofficial fan port">
+  <defs>
+    <pattern id="lines" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1" fill="#fff" opacity=".035"/></pattern>
+    <linearGradient id="bg" x1="0" x2="1"><stop offset="0" stop-color="#0b0c0f"/><stop offset="1" stop-color="#1a1014"/></linearGradient>
+  </defs>
+  <rect width="1200" height="320" rx="14" fill="url(#bg)"/>
+  <rect x="60" y="70" width="10" height="180" fill="#e5262b"/>
+  <g font-family="Segoe UI, Helvetica, Arial, sans-serif">
+    <text x="100" y="150" font-size="76" font-weight="700" letter-spacing="6" fill="#f2f2f2">SIGNALIS</text>
+    <text x="102" y="203" font-size="36" letter-spacing="3" fill="#e5262b">on Android</text>
+    <text x="102" y="245" font-size="22" fill="#a9adb5">Unofficial fan port. Bring your own Steam copy.</text>
+  </g>
+  <g fill="none" stroke="#a9adb5" stroke-width="5">
+    <rect x="760" y="70" width="380" height="180" rx="26"/>
+    <circle cx="845" cy="175" r="38"/><circle cx="1080" cy="190" r="30" stroke="#e5262b"/><circle cx="1010" cy="208" r="20"/><circle cx="1088" cy="118" r="18"/>
+  </g>
+  <circle cx="845" cy="163" r="16" fill="#a9adb5"/>
+  <rect width="1200" height="320" rx="14" fill="url(#lines)"/>
+</svg>
