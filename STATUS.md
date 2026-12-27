@@ -22,10 +22,10 @@ The game itself was seen running in an older test version of the app.
 
 - Enemies find their way in all ten levels that have them, after the pathfinding library was replaced
 - Clear messages for wrong, missing or damaged game files
-- App 0.2.1 starts the game. App 0.2.0 converted the files on the phone, but the game crashed at start. The cause is fixed in 0.2.1.
 
 ## Known gaps
 
+- App 0.2.0 converted the files on the phone, but the game crashed at start. 0.2.1 fixes the cause we found. It has not been started on a phone yet.
 - Converting while another app is open is built in, but not tried on a phone yet.
 - The screen for changing buttons does not work. The default buttons do.
 - Some marks on walls and floors (193 decals) are not shown.
