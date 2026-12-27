@@ -229,6 +229,15 @@ public final class LauncherActivity extends Activity {
     }
 
     private void play() {
+        try {
+            boolean written = ProgramFiles.prepare(new ProgramFiles.App() { @Override public java.io.InputStream open(String n) throws IOException { return getAssets().open("bin/Data/" + n); } },
+                    Installer.bankList(getAssets().open("launcher/program.txt")), installer().filesDir);
+            Log.i(TAG, written ? "program files written" : "program files in place");
+        } catch (Exception e) {
+            Log.e(TAG, "program files", e);
+            failed("The game could not be prepared. Check that your phone has free space, then try again.", details(getApplicationContext(), e));
+            return;
+        }
         startActivity(new Intent().setClassName(this, "com.unity3d.player.UnityPlayerActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
     }
 

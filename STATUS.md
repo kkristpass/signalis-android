@@ -10,6 +10,8 @@ Last updated: 2026-12-27
 
 ## Seen working on the phone
 
+The game itself was seen running in an older test version of the app.
+
 - Converting the PC files, and starting the converted game
 - Start, title, menus, loading a save
 - Walking, doors, inventory, map, notes, pause, the pattern lock puzzle
@@ -20,6 +22,7 @@ Last updated: 2026-12-27
 
 - Enemies find their way in all ten levels that have them, after the pathfinding library was replaced
 - Clear messages for wrong, missing or damaged game files
+- App 0.2.1 starts the game. App 0.2.0 converted the files on the phone, but the game crashed at start. The cause is fixed in 0.2.1.
 
 ## Known gaps
 
