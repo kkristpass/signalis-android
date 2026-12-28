@@ -583,6 +583,9 @@ public final class LauncherActivity extends Activity {
         }
         MobileSettings set = settings();
         DriverFile driver = new DriverFile(getFilesDir());
+        // after a crash the next start looks for the shader that the graphics driver cannot take
+        boolean check = lastCrash() > 0;
+        if (check != set.check) { set.check = check; store(set); }
         boolean own = set.driver && (driver.library() != null || (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0);
         if (own) try { driver.begin(); } catch (IOException e) { own = false; }
         Intent game = new Intent().setClassName(this, own ? "local.signalisport.launcher.GameActivity" : "com.unity3d.player.UnityPlayerActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);

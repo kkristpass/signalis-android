@@ -83,6 +83,7 @@ Open **Mobile settings** on the start page of the app. The settings count from t
 
 - **Slow:** choose 720p or 360p, and potato mode if that is not enough.
 - **Crashes or looks wrong:** choose **OpenGL ES** as graphics driver.
+- **It crashed:** start the game once more with the same settings before you make a report. That start looks for the cause and writes it down.
 - **Still not good:** tap **Report a problem** on the start page. It saves a file with the technical log and opens the bug form. Attach the file there.
 </details>
 
@@ -113,7 +114,7 @@ First look at the known gaps in [STATUS.md](STATUS.md). If it is not there, tap 
 | `src/launcher` | The app's start screen: finds your game files, converts them, starts the game |
 | `src/converter` | The converter |
 | `src/driver` | Loads the player's own Vulkan driver, with [libadrenotools](https://github.com/bylaws/libadrenotools) |
-| `src/touch` | Touch and gamepad controls, the switch between them, and the mobile settings |
+| `src/touch` | Touch and gamepad controls, the switch between them, the mobile settings, and fixes for speed and for single phones |
 | `src/editor` | Unity build script and automatic tests for the touch controls and the mobile settings |
 | `tools/shaders` | Tools that compare a shader with the compiled one in a Unity 2020.3 game you own |
 | `docs` | How the controls work, and [technical notes](docs/technical-notes.md) |

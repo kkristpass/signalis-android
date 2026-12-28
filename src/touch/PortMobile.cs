@@ -3,6 +3,8 @@
 //   fps=true            small frame rate display
 //   limit=0|30|60       highest frame rate, 0 = as the game sets it
 //   lines=0|1080|720|360  height of the picture the phone draws, 0 = full. Multiples of 360 keep the game's pixels even
+//   check=true          written after a crash: PortShaderCheck names the shader that crashes the driver
+//   format8=true        for tests: PortScreenFormat as on a phone that needs it
 //   potato=true         the game's own Low-Performance GPU mode, and no fog, mirrors and small extra lights
 // It also writes game.log (this start) and game.old.log (the start before), for problem reports.
 // Called by PortHud. Nothing here is written to the player's saves or settings.ini.
@@ -17,11 +19,12 @@ public static class PortMobile
 	public static bool showFps, potato;
 	public static int limit, lines;
 
-	const int MaxLog = 400 * 1024;
+	const int MaxLog = 400 * 1024, MaxSame = 20;
 	static bool _started, _sized;
 	static StreamWriter _log;
 	static int _written, _repeats;
 	static string _last;
+	static readonly Dictionary<string, int> _seen = new Dictionary<string, int>();
 	static readonly object _lock = new object();
 	static float _time, _worst;
 	static int _frames;
@@ -39,6 +42,8 @@ public static class PortMobile
 			string key = row.Substring(0, at).Trim(), value = row.Substring(at + 1).Trim();
 			int n;
 			if (key == "fps") showFps = value == "true";
+			else if (key == "check") PortShaderCheck.on = value == "true";
+			else if (key == "format8") PortScreenFormat.force = value == "true";
 			else if (key == "potato") potato = value == "true";
 			else if (key == "limit" && int.TryParse(value, out n) && (n == 30 || n == 60)) limit = n;
 			else if (key == "lines" && int.TryParse(value, out n) && (n == 360 || n == 720 || n == 1080)) lines = n;
@@ -88,7 +93,7 @@ public static class PortMobile
 			_log.WriteLine(SystemInfo.deviceModel + ", " + SystemInfo.operatingSystem);
 			_log.WriteLine(SystemInfo.processorType + ", " + SystemInfo.systemMemorySize + " MB");
 			_log.WriteLine(SystemInfo.graphicsDeviceName + ", " + SystemInfo.graphicsDeviceType + ", " + SystemInfo.graphicsDeviceVersion);
-			_log.WriteLine("screen " + Screen.width + "x" + Screen.height + " " + Screen.currentResolution.refreshRate + " Hz, compute " + SystemInfo.supportsComputeShaders);
+			_log.WriteLine("screen " + Screen.width + "x" + Screen.height + " " + Screen.currentResolution.refreshRate + " Hz, compute " + SystemInfo.supportsComputeShaders + ", main screen " + (PortScreenFormat.Needed ? "RGBA8" : "RGBA16"));
 			_log.WriteLine("mobile fps=" + showFps + " limit=" + limit + " lines=" + lines + " potato=" + potato);
 			Application.logMessageReceivedThreaded += Log;
 			SceneManager.sceneLoaded += (scene, mode) => Write("scene " + scene.name);
@@ -110,10 +115,16 @@ public static class PortMobile
 		{
 			if (_log == null || _written > MaxLog) return;
 			if (s == _last) { _repeats++; return; }
+			// an error in every frame must not push out everything else
+			int seen;
+			_seen.TryGetValue(s, out seen);
+			if (seen > MaxSame) return;
+			if (_seen.Count < 5000) _seen[s] = seen + 1;
 			try
 			{
 				if (_repeats > 0) _log.WriteLine("  (" + _repeats + " more)");
 				_last = s; _repeats = 0;
+				if (seen == MaxSame) s += "\n  (not written again)";
 				if (s.Length > 4000) s = s.Substring(0, 4000);
 				_log.WriteLine(DateTime.UtcNow.ToString("HH:mm:ss.f ") + s.TrimEnd());
 				_written += s.Length + 12;

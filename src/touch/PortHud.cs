@@ -23,6 +23,11 @@ public class PortHud : MonoBehaviour
 		DontDestroyOnLoad(go);
 		_inst = go.AddComponent<PortHud>();
 		PortMobile.Start();
+		if (PortShaderCheck.on)
+		{
+			UnityEngine.SceneManagement.SceneManager.sceneLoaded += (scene, mode) => _inst.StartCoroutine(PortShaderCheck.Run());
+			_inst.StartCoroutine(PortShaderCheck.Run());
+		}
 	}
 
 	/// <summary>Fades the screen to black (1) or clear (0) over 1/speed seconds (unscaled time).</summary>
@@ -53,6 +58,7 @@ public class PortHud : MonoBehaviour
 	void Update()
 	{
 		PortMobile.Update();
+		PortEnemyCam.Update();
 		PortTouch.Poll(); // also while the game has input suspended, so no finger is missed
 		_show = PortTouch.Visible && !PlayerState.suspendInput && !PlayerState.suspendInputCheats
 			&& !(PortTouch.mode == PortTouch.Mode.Cutscene && InventoryBase.inventoryQueued)

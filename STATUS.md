@@ -7,10 +7,11 @@ Last updated: 2026-12-28
 | Phone | Android | GPU | Result |
 |---|---|---|---|
 | Google Pixel 9a | 17 | Mali-G715 (Vulkan) | Converts and runs. Only short tests so far |
+| OnePlus CPH2719 (Nord CE5) | 16 | Mali-G615 (driver r44) | Player report, 0.3.0: crash with Vulkan, black screen with OpenGL ES. Please try 0.3.2 with OpenGL ES |
 
 ## Seen working on the phone
 
-App 0.3.1 was seen starting and playing the first part of the game. Converting the files was last seen with 0.2.4, which makes the same game data. Some of the other points were seen in older test versions only.
+App 0.3.2 was seen starting and playing the first part of the game. Converting the files was last seen with 0.2.4, which makes the same game data. Some of the other points were seen in older test versions only.
 
 - Converting the PC files, and starting the converted game
 - Start, title, menus, loading a save
@@ -18,6 +19,8 @@ App 0.3.1 was seen starting and playing the first part of the game. Converting t
 - 0.2.4: skipping the snow cutscene goes on to the storm, and the buttons of the cryo pod panel look smooth
 - 0.3.0: both graphics drivers (Vulkan and OpenGL ES), resolution, FPS limit and display, potato mode, save export, problem report
 - 0.3.1: own touch buttons and own gamepad buttons, and drawing on its own thread (80 instead of 60 FPS in one room)
+- 0.3.2: dying and going back to the menu (before, the game got stuck on the blue screen), and the effect around enemies, which is now drawn only when it can be seen
+- 0.3.2: the replacement picture format for phones that stay black with OpenGL ES, tried on the Pixel 9a
 - Sound and music
 - Xbox Wireless Controller
 
@@ -26,11 +29,12 @@ App 0.3.1 was seen starting and playing the first part of the game. Converting t
 - Enemies find their way in all ten levels that have them, after the pathfinding library was replaced
 - 0.2.2: footsteps and position sounds that did not react in some areas, two picture effects, and light and picture settings now the same as in the PC game. These settings may be slower on some phones.
 - 0.3.0: importing saves, damaged save and driver files
+- 0.3.2: the result screens in the Residential, Rotfront and Labyrinth levels and at the end. They had the same mistake as the death screen
 - Clear messages for wrong, missing or damaged game files
 
 ## Known gaps
 
-- The game crashes when the first room loads on a OnePlus Nord CE5 (Mali-G615, version 0.2.4). The cause is not known yet.
+- Vulkan crashes when the first room loads on a OnePlus Nord CE5 (Mali-G615, driver r44). One of the shaders crashes the graphics driver of the phone; which one is not known yet. After a crash, the next start looks for it and writes it into the report.
 - Your own Turnip driver on Snapdragon phones: the option is there, but nobody has tested it with a real driver.
 - Converting while another app is open is built in, but not tried on a phone yet.
 - Your own gamepad buttons count while you play. Menus always use the normal ones.

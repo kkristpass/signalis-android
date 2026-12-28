@@ -17,6 +17,8 @@ final class MobileSettings {
     boolean fps, potato;
     /** Use the driver file the player chose (Snapdragon phones). */
     boolean driver;
+    /** One start after a crash: the game writes down each shader before it uses it (PortShaderCheck.cs). Not a choice of the player. */
+    boolean check;
 
     private final File file;
 
@@ -36,6 +38,7 @@ final class MobileSettings {
         else if (key.equals("lines")) lines = known(LINES, v);
         else if (key.equals("limit")) limit = known(LIMITS, v);
         else if (key.equals("driver")) driver = v.equals("true");
+        else if (key.equals("check")) check = v.equals("true");
         else if (key.equals("fps")) fps = v.equals("true");
         else if (key.equals("potato")) potato = v.equals("true");
     }
@@ -51,7 +54,7 @@ final class MobileSettings {
         if (!t.renameTo(file)) { file.delete(); if (!t.renameTo(file)) throw new IOException("cannot save the settings"); }
     }
 
-    String text() { return "graphics=" + graphics + "\nlines=" + lines + "\nlimit=" + limit + "\nfps=" + fps + "\npotato=" + potato + "\ndriver=" + driver + "\n"; }
+    String text() { return "graphics=" + graphics + "\nlines=" + lines + "\nlimit=" + limit + "\nfps=" + fps + "\npotato=" + potato + "\ndriver=" + driver + "\n" + (check ? "check=true\n" : ""); }
 
     /** Start option of Unity, or null for its own choice (Vulkan, and OpenGL ES where Vulkan does not work). */
     String unityArguments() { return driver || graphics.equals("vulkan") ? "-force-vulkan" : graphics.equals("gles") ? "-force-gles" : null; }
