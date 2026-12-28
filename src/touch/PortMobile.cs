@@ -1,0 +1,184 @@
+// SIGNALIS Android port - the "Mobile settings" of the launcher, applied in the game.
+// The launcher writes mobile.ini (key=value) into the app's files folder before the game starts:
+//   fps=true            small frame rate display
+//   limit=0|30|60       highest frame rate, 0 = as the game sets it
+//   lines=0|1080|720|360  height of the picture the phone draws, 0 = full. Multiples of 360 keep the game's pixels even
+//   potato=true         the game's own Low-Performance GPU mode, and no fog, mirrors and small extra lights
+// It also writes game.log (this start) and game.old.log (the start before), for problem reports.
+// Called by PortHud. Nothing here is written to the player's saves or settings.ini.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+public static class PortMobile
+{
+	public static bool showFps, potato;
+	public static int limit, lines;
+
+	const int MaxLog = 400 * 1024;
+	static bool _started, _sized;
+	static StreamWriter _log;
+	static int _written, _repeats;
+	static string _last;
+	static readonly object _lock = new object();
+	static float _time, _worst;
+	static int _frames;
+	static string _text = "";
+	static GUIStyle _style;
+	static FogMirrorManager _done;
+
+	public static void Read(string[] rows)
+	{
+		showFps = potato = false; limit = lines = 0;
+		foreach (string row in rows)
+		{
+			int at = row.IndexOf('=');
+			if (at < 1) continue;
+			string key = row.Substring(0, at).Trim(), value = row.Substring(at + 1).Trim();
+			int n;
+			if (key == "fps") showFps = value == "true";
+			else if (key == "potato") potato = value == "true";
+			else if (key == "limit" && int.TryParse(value, out n) && (n == 30 || n == 60)) limit = n;
+			else if (key == "lines" && int.TryParse(value, out n) && (n == 360 || n == 720 || n == 1080)) lines = n;
+		}
+	}
+
+	/// <summary>The size to draw for a screen of w x h, or the same size when nothing has to change.</summary>
+	public static Vector2Int Size(int w, int h, int want)
+	{
+		if (want <= 0 || w < h) return new Vector2Int(w, h);
+		// never narrower than the game's own 640, so on 4:3 screens the picture gets a few more lines
+		if (w * want < 640 * h) want = Mathf.CeilToInt(640f * h / w / 2f) * 2;
+		if (h <= want) return new Vector2Int(w, h);
+		return new Vector2Int(Mathf.CeilToInt((float)w * want / h / 2f) * 2, want);
+	}
+
+	public static void Start()
+	{
+		if (_started) return;
+		_started = true;
+		string dir = Application.persistentDataPath;
+		try
+		{
+			string ini = Path.Combine(dir, "mobile.ini");
+			if (File.Exists(ini)) Read(File.ReadAllLines(ini));
+		}
+		catch (Exception e) { Debug.LogWarning("[PortMobile] mobile.ini: " + e.Message); }
+#if PORT_ANDROID && !UNITY_EDITOR
+		OpenLog(dir);
+#endif
+	}
+
+	static void OpenLog(string dir)
+	{
+		try
+		{
+			string now = Path.Combine(dir, "game.log"), old = Path.Combine(dir, "game.old.log");
+			if (File.Exists(now)) { File.Delete(old); File.Move(now, old); }
+			_log = new StreamWriter(now, false) { AutoFlush = true };
+			_log.WriteLine("SIGNALIS port " + Application.version + ", " + DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm") + " UTC");
+			_log.WriteLine(SystemInfo.deviceModel + ", " + SystemInfo.operatingSystem);
+			_log.WriteLine(SystemInfo.processorType + ", " + SystemInfo.systemMemorySize + " MB");
+			_log.WriteLine(SystemInfo.graphicsDeviceName + ", " + SystemInfo.graphicsDeviceType + ", " + SystemInfo.graphicsDeviceVersion);
+			_log.WriteLine("screen " + Screen.width + "x" + Screen.height + " " + Screen.currentResolution.refreshRate + " Hz, compute " + SystemInfo.supportsComputeShaders);
+			_log.WriteLine("mobile fps=" + showFps + " limit=" + limit + " lines=" + lines + " potato=" + potato);
+			Application.logMessageReceivedThreaded += Log;
+			SceneManager.sceneLoaded += (scene, mode) => Write("scene " + scene.name);
+			Application.lowMemory += () => Write("LOW MEMORY");
+			Write("scene " + SceneManager.GetActiveScene().name);
+		}
+		catch (Exception e) { _log = null; Debug.LogWarning("[PortMobile] game.log: " + e.Message); }
+	}
+
+	static void Log(string message, string stack, LogType type)
+	{
+		if (type == LogType.Log || type == LogType.Warning) Write(message);
+		else Write(type + ": " + message + "\n" + stack);
+	}
+
+	static void Write(string s)
+	{
+		lock (_lock)
+		{
+			if (_log == null || _written > MaxLog) return;
+			if (s == _last) { _repeats++; return; }
+			try
+			{
+				if (_repeats > 0) _log.WriteLine("  (" + _repeats + " more)");
+				_last = s; _repeats = 0;
+				if (s.Length > 4000) s = s.Substring(0, 4000);
+				_log.WriteLine(DateTime.UtcNow.ToString("HH:mm:ss.f ") + s.TrimEnd());
+				_written += s.Length + 12;
+				if (_written > MaxLog) _log.WriteLine("(log full)");
+			}
+			catch (Exception) { _log = null; } // never disturb the game, e.g. when the storage is full
+		}
+	}
+
+	public static void Update()
+	{
+		Start();
+#if PORT_ANDROID && !UNITY_EDITOR
+		if (!_sized && Screen.width > Screen.height)
+		{
+			_sized = true;
+			var s = Size(Screen.width, Screen.height, lines);
+			if (s.y != Screen.height) Screen.SetResolution(s.x, s.y, true);
+		}
+#endif
+		Limit();
+		if (potato) Potato();
+		if (showFps) Count(Time.unscaledDeltaTime);
+	}
+
+	static void Limit()
+	{
+		if (limit > 0)
+		{
+			// the game's options switch vertical sync back on, and Android ignores the limit then
+			if (QualitySettings.vSyncCount != 0) QualitySettings.vSyncCount = 0;
+			if (Application.targetFrameRate != limit) Application.targetFrameRate = limit;
+		}
+#if PORT_ANDROID && !UNITY_EDITOR
+		// "VSync off" in the game's options: without a target Android runs at 30, on PC it means as fast as possible
+		else if (QualitySettings.vSyncCount == 0 && Application.targetFrameRate < 0) Application.targetFrameRate = Mathf.Max(60, Screen.currentResolution.refreshRate);
+#endif
+	}
+
+	static void Potato()
+	{
+		if (PlayerState.settings && !PlayerState.settings.potatoMode) PlayerState.settings.potatoMode = true;
+		var f = FogMirrorManager.instance;
+		if (!f || f == _done) return;
+		_done = f; // once per level. The flags of the game's options stay as they are
+		foreach (GameObject g in f.fogs) if (g) g.SetActive(false);
+		foreach (GameObject g in f.imposters) if (g) g.SetActive(true);
+		foreach (MirrorCameraScript m in f.mirrors) if (m) m.enabled = false;
+		foreach (PotatoModeManager p in UnityEngine.Object.FindObjectsOfType<PotatoModeManager>())
+			foreach (NonCriticalLight n in p.NCLs) if (n) n.gameObject.SetActive(false);
+	}
+
+	public static void Count(float dt)
+	{
+		_time += dt; _frames++; _worst = Mathf.Max(_worst, dt);
+		if (_time < 0.5f) return;
+		_text = Mathf.RoundToInt(_frames / _time) + " FPS   " + Mathf.RoundToInt(_worst * 1000f) + " ms";
+		_time = _worst = 0f; _frames = 0;
+	}
+
+	public static string Text { get { return _text; } }
+
+	public static void Draw()
+	{
+		if (!showFps || _text.Length == 0) return;
+		if (_style == null) { _style = new GUIStyle { alignment = TextAnchor.UpperCenter, fontStyle = FontStyle.Bold }; }
+		_style.fontSize = Mathf.Max(9, Mathf.RoundToInt(Screen.height * 0.03f));
+		var r = new Rect(0, Screen.height * 0.008f, Screen.width, Screen.height * 0.05f);
+		_style.normal.textColor = Color.black;
+		GUI.Label(new Rect(r.x + 1, r.y + 1, r.width, r.height), _text, _style);
+		_style.normal.textColor = new Color(0.6f, 1f, 0.6f);
+		GUI.Label(r, _text, _style);
+	}
+}

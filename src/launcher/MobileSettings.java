@@ -1,0 +1,58 @@
+package local.signalisport.launcher;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStreamReader;
+
+/** The page "Mobile settings". Written to mobile.ini, which PortMobile.cs reads when the game starts. Plain Java, so it can be tested on a PC. */
+final class MobileSettings {
+    static final String[] GRAPHICS = {"auto", "vulkan", "gles"};
+    static final int[] LINES = {0, 1080, 720, 360}, LIMITS = {0, 60, 30};
+
+    String graphics = "auto";
+    int lines, limit;
+    boolean fps, potato;
+    /** Use the driver file the player chose (Snapdragon phones). */
+    boolean driver;
+
+    private final File file;
+
+    MobileSettings(File filesDir) {
+        file = new File(filesDir, "mobile.ini");
+        try (BufferedReader r = new BufferedReader(new InputStreamReader(new FileInputStream(file), "UTF-8"))) {
+            for (String s; (s = r.readLine()) != null; ) {
+                int at = s.indexOf('=');
+                if (at > 0) set(s.substring(0, at).trim(), s.substring(at + 1).trim());
+            }
+        } catch (IOException e) { /* nothing chosen yet */ }
+    }
+
+    /** Values this version does not know are left out, so an old or damaged file cannot stop the game. */
+    private void set(String key, String v) {
+        if (key.equals("graphics")) { for (String g : GRAPHICS) if (g.equals(v)) graphics = v; }
+        else if (key.equals("lines")) lines = known(LINES, v);
+        else if (key.equals("limit")) limit = known(LIMITS, v);
+        else if (key.equals("driver")) driver = v.equals("true");
+        else if (key.equals("fps")) fps = v.equals("true");
+        else if (key.equals("potato")) potato = v.equals("true");
+    }
+
+    private static int known(int[] list, String v) {
+        for (int i : list) if (String.valueOf(i).equals(v)) return i;
+        return 0;
+    }
+
+    void save() throws IOException {
+        File t = new File(file.getPath() + ".tmp");
+        try (FileOutputStream o = new FileOutputStream(t)) { o.write(text().getBytes("UTF-8")); o.getFD().sync(); }
+        if (!t.renameTo(file)) { file.delete(); if (!t.renameTo(file)) throw new IOException("cannot save the settings"); }
+    }
+
+    String text() { return "graphics=" + graphics + "\nlines=" + lines + "\nlimit=" + limit + "\nfps=" + fps + "\npotato=" + potato + "\ndriver=" + driver + "\n"; }
+
+    /** Start option of Unity, or null for its own choice (Vulkan, and OpenGL ES where Vulkan does not work). */
+    String unityArguments() { return driver || graphics.equals("vulkan") ? "-force-vulkan" : graphics.equals("gles") ? "-force-gles" : null; }
+}

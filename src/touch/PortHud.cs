@@ -1,5 +1,6 @@
 // SIGNALIS Android port - on-screen helpers drawn with IMGUI on top of everything:
 //  - the touch controls of PortTouch: buttons, move and aim stick rings (only while touch is in use),
+//  - the frame rate display of PortMobile,
 //  - a full-screen black fade used by door traversal (PortHud.FadeTo).
 // Created by PortRewiredPlayer (the Rewired stand-in) on its first poll and kept across scenes. In
 // cutscenes and menus the single button shows for a few seconds after a touch.
@@ -21,6 +22,7 @@ public class PortHud : MonoBehaviour
 		var go = new GameObject("PortHud");
 		DontDestroyOnLoad(go);
 		_inst = go.AddComponent<PortHud>();
+		PortMobile.Start();
 	}
 
 	/// <summary>Fades the screen to black (1) or clear (0) over 1/speed seconds (unscaled time).</summary>
@@ -50,6 +52,7 @@ public class PortHud : MonoBehaviour
 
 	void Update()
 	{
+		PortMobile.Update();
 		PortTouch.Poll(); // also while the game has input suspended, so no finger is missed
 		_show = PortTouch.Visible && !PlayerState.suspendInput && !PlayerState.suspendInputCheats
 			&& !(PortTouch.mode == PortTouch.Mode.Cutscene && InventoryBase.inventoryQueued)
@@ -99,6 +102,7 @@ public class PortHud : MonoBehaviour
 	{
 		if (Event.current.type != EventType.Repaint) return;
 		GUI.depth = -1000;
+		PortMobile.Draw();
 		if (_show) DrawControls();
 		if (_fade > 0.001f)
 		{

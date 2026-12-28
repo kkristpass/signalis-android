@@ -25,6 +25,9 @@
 - **Runs directly on the phone**, without an emulator
 - **Touch controls** made for the game, menus and puzzles
 - **Gamepad support:** connect one and the touch buttons disappear
+- **Settings for your phone:** resolution, 30 or 60 FPS limit, potato mode for weak phones, FPS display
+- **Graphics driver choice:** Vulkan or OpenGL ES. On Snapdragon phones also your own Turnip driver (experimental)
+- **Save games:** export and import them, also from the PC version
 - **Quick setup:** choose your game folder and the app converts it. This took about a minute on a Pixel 9a
 - **Private:** no ads, no internet access. Your PC files are only read, never changed
 
@@ -47,7 +50,7 @@ So far the app is tested on **one phone, a Google Pixel 9a**. Other phones may w
 You can delete the copied PC files afterwards. Some updates need them again.
 
 > [!WARNING]
-> **To update, install the new APK over the old one.** Uninstalling the app deletes your saves.
+> **To update, install the new APK over the old one.** Uninstalling the app deletes your saves. **Save games** and **Export saves** in the app make a backup.
 
 ## Controls
 
@@ -72,21 +75,33 @@ Older or newer builds, and copies from other shops or consoles, do not work: the
 </details>
 
 <details>
+<summary><b>The game is slow, crashes or looks wrong</b></summary><br>
+
+Open **Mobile settings** on the start page of the app. The settings count from the next start of the game.
+
+- **Slow:** choose 720p or 360p, and potato mode if that is not enough.
+- **Crashes or looks wrong:** choose **OpenGL ES** as graphics driver.
+- **Still not good:** tap **Report a problem** on the start page. It saves a file with the technical log and opens the bug form. Attach the file there.
+</details>
+
+<details>
 <summary><b>Why are there black bars at the sides?</b></summary><br>
 
-The game has a 16:9 picture and most phones are wider. The picture is enlarged in whole steps, so the pixels stay sharp.
+The game has a 16:9 picture and most phones are wider. The picture is enlarged in whole steps, so the pixels stay sharp. The picture options in the game's own settings can also fill the screen.
 </details>
 
 <details>
 <summary><b>Can I use my Steam saves or achievements?</b></summary><br>
 
-No. Steam features such as cloud saves and achievements are off.
+Saves: yes. Zip the folder `save`, which is inside `SIGNALIS_Data`, copy the zip to your phone, and tap **Save games** and **Import saves** in the app. Your saves on the phone are replaced, but you can undo that.
+
+Achievements and Steam cloud saves do not work.
 </details>
 
 <details>
 <summary><b>Something looks wrong or crashes</b></summary><br>
 
-First look at the known gaps in [STATUS.md](STATUS.md). If it is not there, open a [bug report](https://github.com/kkristpass/signalis-android/issues/new/choose) and say which phone, which Android version and what you did just before. Please do not upload game files, and do not ask for them.
+First look at the known gaps in [STATUS.md](STATUS.md). If it is not there, tap **Report a problem** in the app, or open a [bug report](https://github.com/kkristpass/signalis-android/issues/new/choose) and say which phone, which Android version and what you did just before. Please do not upload game files, and do not ask for them.
 </details>
 
 ## For developers
@@ -95,8 +110,9 @@ First look at the known gaps in [STATUS.md](STATUS.md). If it is not there, open
 |---|---|
 | `src/launcher` | The app's start screen: finds your game files, converts them, starts the game |
 | `src/converter` | The converter |
-| `src/touch` | On-screen controls and the switch between touch and gamepad |
-| `src/editor` | Unity build script and an automatic test for the touch controls |
+| `src/driver` | Loads the player's own Vulkan driver, with [libadrenotools](https://github.com/bylaws/libadrenotools) |
+| `src/touch` | On-screen controls, the switch between touch and gamepad, and the mobile settings |
+| `src/editor` | Unity build script and automatic tests for the touch controls and the mobile settings |
 | `tools/shaders` | Tools that compare a shader with the compiled one in a Unity 2020.3 game you own |
 | `docs` | How the controls work, and [technical notes](docs/technical-notes.md) |
 
