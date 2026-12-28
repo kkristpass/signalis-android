@@ -5,6 +5,7 @@
 //   lines=0|1080|720|360  height of the picture the phone draws, 0 = full. Multiples of 360 keep the game's pixels even
 //   check=true          written after a crash: PortShaderCheck names the shader that crashes the driver
 //   format8=true        for tests: PortScreenFormat as on a phone that needs it
+//   oldlamp=true        for tests: the flashlight as the PC game has it, see PortFlashlight
 //   potato=true         the game's own Low-Performance GPU mode, and no fog, mirrors and small extra lights
 // It also writes game.log (this start) and game.old.log (the start before), for problem reports, and keeps the last log
 // of each graphics driver in game.gles.log and game.vulkan.log.
@@ -45,6 +46,7 @@ public static class PortMobile
 			if (key == "fps") showFps = value == "true";
 			else if (key == "check") PortShaderCheck.on = value == "true";
 			else if (key == "format8") PortScreenFormat.force = value == "true";
+			else if (key == "oldlamp") PortFlashlight.old = value == "true";
 			else if (key == "potato") potato = value == "true";
 			else if (key == "limit" && int.TryParse(value, out n) && (n == 30 || n == 60)) limit = n;
 			else if (key == "lines" && int.TryParse(value, out n) && (n == 360 || n == 720 || n == 1080)) lines = n;

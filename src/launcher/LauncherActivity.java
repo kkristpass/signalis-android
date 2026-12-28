@@ -163,7 +163,12 @@ public final class LauncherActivity extends Activity {
             set.driver = false; store(set); driver.good();
             text("The game did not run well with your own graphics driver. It is switched off, and the game uses the driver of your phone again.", 15, 0xFFFFB4AB);
         }
-        if (crash > getPreferences(MODE_PRIVATE).getLong("crash", 0)) {
+        else vulkanCrash(set, crash);
+        if (crash > 0 && crash == getPreferences(MODE_PRIVATE).getLong("vulkan", 0)) {
+            text("The game crashed inside the Vulkan graphics driver of your phone. It now uses OpenGL ES instead, so just tap Play again. You can change this in the mobile settings.", 15, 0xFFFFD79B);
+            if (crash > getPreferences(MODE_PRIVATE).getLong("crash", 0)) button("Make a report", false, new Runnable() { @Override public void run() { getPreferences(MODE_PRIVATE).edit().putLong("crash", crash).apply(); go(2); } });
+        }
+        else if (crash > getPreferences(MODE_PRIVATE).getLong("crash", 0)) {
             text("The game stopped with an error last time. Please send a report, so it can be fixed. You can also try another graphics driver in the mobile settings.", 15, 0xFFFFB4AB);
             button("Make a report", false, new Runnable() { @Override public void run() { getPreferences(MODE_PRIVATE).edit().putLong("crash", crash).apply(); go(2); } });
         }
@@ -173,6 +178,28 @@ public final class LauncherActivity extends Activity {
         text("You can now delete the copied PC folder from your phone. Keep the game on your PC: some app updates need the files again.", 14, 0xFFB0B0B0);
         button("Convert again", false, new Runnable() { @Override public void run() { again(); } });
         foot();
+    }
+
+    /** After a crash inside the phone's Vulkan driver the game goes on with OpenGL ES. Who then chooses Vulkan again keeps it. */
+    private void vulkanCrash(MobileSettings set, long crash) {
+        android.content.SharedPreferences p = getPreferences(MODE_PRIVATE);
+        long before = p.getLong("vulkan", 0);
+        if (crash == 0 || crash == before || crash == p.getLong("seen", 0) || gameRuns() || set.driver || set.graphics.equals("gles") || before > 0 && set.graphics.equals("vulkan")) return;
+        p.edit().putLong("seen", crash).apply(); // each crash is looked at once
+        File dir = getExternalFilesDir(null);
+        if (dir == null || !GameReport.vulkanDriverCrash(crashLog(), GameReport.head(new File(dir, "game.log"), 4000))) return;
+        set.graphics = "gles";
+        store(set);
+        p.edit().putLong("vulkan", crash).apply();
+        Log.i(TAG, "crash in the Vulkan driver, using OpenGL ES");
+    }
+
+    /** Android's own notes about crashes of this app. */
+    private static String crashLog() {
+        try {
+            Process p = new ProcessBuilder("logcat", "-d", "-b", "crash", "-v", "time", "-t", "400").redirectErrorStream(true).start();
+            try { return GameReport.tail(p.getInputStream()); } finally { p.destroy(); }
+        } catch (IOException e) { return null; }
     }
 
     private void go(int page) { sub = page; report = null; show(); ((ScrollView) this.page.getParent().getParent()).scrollTo(0, 0); }
@@ -584,7 +611,10 @@ public final class LauncherActivity extends Activity {
         MobileSettings set = settings();
         DriverFile driver = new DriverFile(getFilesDir());
         // after a crash the next start looks for the shader that the graphics driver cannot take
-        boolean check = lastCrash() > 0;
+        long crash = lastCrash();
+        boolean check = crash > 0 && crash != getPreferences(MODE_PRIVATE).getLong("vulkan", 0);
+        File dir = getExternalFilesDir(null);
+        if (dir != null) GameReport.keepCheck(dir);
         if (check != set.check) { set.check = check; store(set); }
         boolean own = set.driver && (driver.library() != null || (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0);
         if (own) try { driver.begin(); } catch (IOException e) { own = false; }

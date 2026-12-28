@@ -13,6 +13,7 @@ import java.util.ArrayDeque;
 final class GameReport {
     static final String NAME = "signalis-report.txt";
     private static final int LOG_LINES = 1500;
+    private static final String CHECK = "[Check] ";
     private final StringBuilder s = new StringBuilder();
 
     GameReport part(String title, String text) {
@@ -31,12 +32,36 @@ final class GameReport {
         String both = (last == null ? "" : last) + (before == null ? "" : before.substring(0, Math.min(600, before.length())));
         if (!both.contains("OpenGLES")) part("Last game log with OpenGL ES", head(new File(dir, "game.gles.log"), 150000));
         if (!both.contains("Vulkan")) part("Last game log with Vulkan", head(new File(dir, "game.vulkan.log"), 150000));
+        // the search for the shader: other starts after it must not push it out of the report
+        if (both.isEmpty() || !(head(new File(dir, "game.log"), 750000) + before).contains(CHECK)) part("Last search for the shader", head(new File(dir, "game.check.log"), 200000));
         part("Game settings", head(new File(dir, "save/01/settings.ini"), 4000));
         File newest = null;
         File[] all = dir.listFiles();
         if (all != null) for (File f : all) if (f.getName().startsWith("tombstone_") && f.length() > 0 && (newest == null || f.lastModified() > newest.lastModified())) newest = f;
         if (newest != null) part("Last crash, " + new java.util.Date(newest.lastModified()), crash(head(newest, 200000)));
         return this;
+    }
+
+    /** Before a new start: keeps the log if the game looked for the shader that crashes the graphics driver (PortShaderCheck.cs). */
+    static void keepCheck(File dir) {
+        String log = head(new File(dir, "game.log"), 750000);
+        if (log == null || !log.contains(CHECK)) return;
+        try (java.io.FileOutputStream o = new java.io.FileOutputStream(new File(dir, "game.check.log"))) { o.write(log.getBytes("UTF-8")); } catch (IOException e) { /* only for reports */ }
+    }
+
+    /** True if the game's last start used Vulkan and its crash was inside the graphics driver of the phone (seen: OnePlus CPH2719). An error of the game itself does not count. */
+    static boolean vulkanDriverCrash(String crashLog, String gameLog) {
+        if (crashLog == null || gameLog == null) return false;
+        int line = gameLog.indexOf(", Vulkan, ");
+        if (line < 0 || line > 600) return false;
+        String last = crashLog.substring(Math.max(0, Math.max(crashLog.lastIndexOf("FATAL EXCEPTION"), crashLog.lastIndexOf("Fatal signal"))));
+        int n = 0;
+        for (String l : last.split("\n")) {
+            if (!l.matches(".*#\\d\\d +pc .*")) continue;
+            if (l.matches(".*/vendor/lib(64)?/(egl|hw)/.*")) return true;
+            if (++n == 8) break; // deeper frames say nothing about the cause
+        }
+        return false;
     }
 
     /** Only the part that says where it crashed. What follows are copies of the memory. */
