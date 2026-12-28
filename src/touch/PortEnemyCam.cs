@@ -65,6 +65,8 @@ public static class PortEnemyCam
 	/// <summary>After every LateUpdate, before the first camera: draws the picture when a camera of this frame shows a veil.</summary>
 	public static void Frame()
 	{
+		PortShaderCheck.Frame();
+		PortScreenFormat.Frame();
 		if (!cam || !cam.gameObject.activeInHierarchy) return;
 		int n = Camera.GetAllCameras(Cameras());
 		bool seen = false;
@@ -90,8 +92,9 @@ public static class PortEnemyCam
 
 	// Its own step in Unity's frame, right after all LateUpdates (the game moves its cameras there). Not a component with a
 	// late execution order: that order is kept in the game data, which is made from the player's PC files.
-	private static void Hook()
+	public static void Hook()
 	{
+		if (hooked) return;
 		PlayerLoopSystem loop = PlayerLoop.GetCurrentPlayerLoop();
 		for (int i = 0; i < loop.subSystemList.Length; i++)
 		{

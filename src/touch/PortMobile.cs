@@ -6,7 +6,8 @@
 //   check=true          written after a crash: PortShaderCheck names the shader that crashes the driver
 //   format8=true        for tests: PortScreenFormat as on a phone that needs it
 //   potato=true         the game's own Low-Performance GPU mode, and no fog, mirrors and small extra lights
-// It also writes game.log (this start) and game.old.log (the start before), for problem reports.
+// It also writes game.log (this start) and game.old.log (the start before), for problem reports, and keeps the last log
+// of each graphics driver in game.gles.log and game.vulkan.log.
 // Called by PortHud. Nothing here is written to the player's saves or settings.ini.
 using System;
 using System.Collections.Generic;
@@ -19,7 +20,7 @@ public static class PortMobile
 	public static bool showFps, potato;
 	public static int limit, lines;
 
-	const int MaxLog = 400 * 1024, MaxSame = 20;
+	const int MaxLog = 700 * 1024, MaxSame = 20;
 	static bool _started, _sized;
 	static StreamWriter _log;
 	static int _written, _repeats;
@@ -87,7 +88,16 @@ public static class PortMobile
 		try
 		{
 			string now = Path.Combine(dir, "game.log"), old = Path.Combine(dir, "game.old.log");
-			if (File.Exists(now)) { File.Delete(old); File.Move(now, old); }
+			if (File.Exists(now))
+			{
+				File.Delete(old);
+				File.Move(now, old);
+				// the last log of each driver stays, also when the player has used the other one since
+				string head;
+				using (var r = new StreamReader(old)) { var b = new char[600]; head = new string(b, 0, r.Read(b, 0, b.Length)); }
+				if (head.Contains("OpenGLES")) File.Copy(old, Path.Combine(dir, "game.gles.log"), true);
+				else if (head.Contains("Vulkan")) File.Copy(old, Path.Combine(dir, "game.vulkan.log"), true);
+			}
 			_log = new StreamWriter(now, false) { AutoFlush = true };
 			_log.WriteLine("SIGNALIS port " + Application.version + ", " + DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm") + " UTC");
 			_log.WriteLine(SystemInfo.deviceModel + ", " + SystemInfo.operatingSystem);

@@ -7,11 +7,11 @@ Last updated: 2026-12-28
 | Phone | Android | GPU | Result |
 |---|---|---|---|
 | Google Pixel 9a | 17 | Mali-G715 (Vulkan) | Converts and runs. Only short tests so far |
-| OnePlus CPH2719 (Nord CE5) | 16 | Mali-G615 (driver r44) | Player report, 0.3.0: crash with Vulkan, black screen with OpenGL ES. Please try 0.3.2 with OpenGL ES |
+| OnePlus CPH2719 (Nord CE5) | 16 | Mali-G615 (driver r44) | Player report, 0.3.2: crash with Vulkan, black screen with OpenGL ES. 0.3.3 is made for this phone, not confirmed yet |
 
 ## Seen working on the phone
 
-App 0.3.2 was seen starting and playing the first part of the game. Converting the files was last seen with 0.2.4, which makes the same game data. Some of the other points were seen in older test versions only.
+App 0.3.3 was seen starting and playing the first part of the game. Converting the files was last seen with 0.2.4, which makes the same game data. Some of the other points were seen in older test versions only.
 
 - Converting the PC files, and starting the converted game
 - Start, title, menus, loading a save
@@ -20,7 +20,7 @@ App 0.3.2 was seen starting and playing the first part of the game. Converting t
 - 0.3.0: both graphics drivers (Vulkan and OpenGL ES), resolution, FPS limit and display, potato mode, save export, problem report
 - 0.3.1: own touch buttons and own gamepad buttons, and drawing on its own thread (80 instead of 60 FPS in one room)
 - 0.3.2: dying and going back to the menu (before, the game got stuck on the blue screen), and the effect around enemies, which is now drawn only when it can be seen
-- 0.3.2: the replacement picture format for phones that stay black with OpenGL ES, tried on the Pixel 9a
+- 0.3.3: the replacement picture format for phones that stay black with OpenGL ES, and the search for the shader after a crash, both tried on the Pixel 9a only
 - Sound and music
 - Xbox Wireless Controller
 

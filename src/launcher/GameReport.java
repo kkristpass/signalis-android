@@ -24,8 +24,13 @@ final class GameReport {
     GameReport files(File dir) {
         part("Mobile settings", head(new File(dir, "mobile.ini"), 2000));
         part("Own controls", head(new File(dir, "controls.ini"), 4000));
-        part("Game log of the last start", head(new File(dir, "game.log"), 450000));
-        part("Game log of the start before", head(new File(dir, "game.old.log"), 100000));
+        part("Game log of the last start", head(new File(dir, "game.log"), 750000));
+        String last = head(new File(dir, "game.log"), 600), before = head(new File(dir, "game.old.log"), 200000);
+        part("Game log of the start before", before);
+        // the other graphics driver, when neither of the two starts used it
+        String both = (last == null ? "" : last) + (before == null ? "" : before.substring(0, Math.min(600, before.length())));
+        if (!both.contains("OpenGLES")) part("Last game log with OpenGL ES", head(new File(dir, "game.gles.log"), 150000));
+        if (!both.contains("Vulkan")) part("Last game log with Vulkan", head(new File(dir, "game.vulkan.log"), 150000));
         part("Game settings", head(new File(dir, "save/01/settings.ini"), 4000));
         File newest = null;
         File[] all = dir.listFiles();
