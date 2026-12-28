@@ -18,6 +18,48 @@ public static class PortMobileTest
 		log += (ok ? "ok    " : "WRONG ") + what + (ok ? "" : ": " + got + " instead of " + want) + "\n";
 	}
 
+	static readonly Vector2 Screen1 = new Vector2(2424, 1080);
+	static readonly Rect Safe = new Rect(80, 0, 2264, 1080);
+	static float time;
+	static void Step(PortTouch.Mode m, params PortTouch.Finger[] f)
+	{
+		time += 0.02f;
+		PortTouch.Step(new System.Collections.Generic.List<PortTouch.Finger>(f), Screen1, Safe, m, true, true, false, 1, false, false, false, time);
+	}
+	static string Find(string label)
+	{
+		foreach (var b in PortTouch.Buttons) if (b.label == label) return Mathf.RoundToInt(b.center.x) + " " + Mathf.RoundToInt(b.center.y) + " " + Mathf.RoundToInt(b.radius);
+		return "-";
+	}
+	static string Pad(int action, int layout)
+	{
+		return string.Join(" ", PortControls.Bindings(layout).Where(b => b.action == action && b.type == 1).Select(b => b.element).OrderBy(x => x));
+	}
+
+	static void Controls(string[] args)
+	{
+		PortControls.Read(new string[0]); PortTouch.ResetAll(); Step(PortTouch.Mode.Play);
+		int at = Array.IndexOf(args, "-normal");
+		if (at > 0) foreach (string row in File.ReadAllLines(args[at + 1]))
+		{
+			string[] v = row.Split(' ');
+			if (v[0] == "pad") { Is("app and game: action " + v[1] + " layout " + v[2], Pad(int.Parse(v[1]), int.Parse(v[2])), string.Join(" ", v.Skip(3))); continue; }
+			var c = System.Globalization.CultureInfo.InvariantCulture;
+			float x = float.Parse(v[2], c) * 1080, y = float.Parse(v[3], c) * 1080, r = float.Parse(v[4], c) * 1080;
+			Is("app and game: " + v[0], Find(v[0]), Mathf.RoundToInt(v[1] == "R" ? Safe.xMax - x : Safe.xMin + x) + " " + Mathf.RoundToInt(y) + " " + Mathf.RoundToInt(r));
+		}
+		string aim = Find("AIM"), menu = Pad(3, 0) + "," + Pad(4, 0), stick = PortControls.Bindings(0).Count(b => b.type == 0).ToString();
+		PortControls.Read(new[] { "alpha=60", "pad.9=7", "pad.2=19", "pad.3=5", "pad.7=0", "touch.FIRE=L,0.5000,0.2500,0.1200,0,30", "touch.TOOL=R,0.1100,0.6400,0.0600,0,7", "touch.MAP=R,0.2500,0.9000,0.0600,1", "touch.USE=R,NaN,1,1,0", "touch.BAG=R,3.0,0.5,0.06,0" });
+		PortTouch.ResetAll(); Step(PortTouch.Mode.Play);
+		Is("moved button", Find("FIRE"), "620 270 130"); Is("hidden button", Find("MAP"), "-"); Is("others stay", Find("AIM"), aim); Is("wrong line gives the normal place", Find("USE") != "-", true); Is("too far away stays on the screen", Find("BAG"), "80 540 65");
+		Is("strength", PortControls.Alpha, 0.6f);
+		Is("own strength of one button", string.Join(" ", new[] { "FIRE", "AIM", "TOOL" }.Select(l => Mathf.RoundToInt(100 * PortTouch.Buttons.First(b => b.label == l).alpha))), "30 60 60");
+		Step(PortTouch.Mode.Play, new PortTouch.Finger(1, new Vector2(620, 270), true)); Is("moved FIRE shoots, on the walking side", PortTouch.Held(9) + " " + PortTouch.Move, "True " + Vector2.zero); Step(PortTouch.Mode.Play);
+		Step(PortTouch.Mode.Inventory); Is("the map button of the bag screen stays", Find("MAP") != "-", true);
+		Is("shoot on X", Pad(9, 0), "7"); Is("use on the cross", Pad(2, 1), "19"); Is("in all three layouts", Pad(9, 2), "7"); Is("menus keep their buttons", Pad(3, 0) + "," + Pad(4, 0), menu); Is("run cannot go on a stick", Pad(7, 0), "5 13"); Is("sticks stay", PortControls.Bindings(0).Count(b => b.type == 0).ToString(), stick);
+		PortControls.Read(new string[0]); PortTouch.ResetAll(); Is("back to normal", Pad(9, 0), "4 13");
+	}
+
 	public static void Run()
 	{
 		var a = Environment.GetCommandLineArgs();
@@ -40,6 +82,7 @@ public static class PortMobileTest
 			for (int i = 0; i < 31; i++) PortMobile.Count(1f / 60f);
 			Is("frame rate text", PortMobile.Text, "60 FPS   17 ms");
 
+			Controls(a);
 			foreach (string level in new[] { "PEN_Wreck", "LOV_Reeducation", "MED_Medical", "RES_Residential" })
 			{
 				EditorSceneManager.OpenScene("Assets/Scenes/Levels/" + level + ".unity");

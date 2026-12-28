@@ -37,6 +37,7 @@ public static class PortTouch
 		public float vertical;  // up (1) or down (-1) on the move and menu axes while held
 		public Vector2 center;  // screen pixels, y up
 		public float radius;
+		public float alpha;     // how strongly it is drawn
 	}
 
 	private enum Role { Stick, Aim, Tap, Button, Pointer, Dead }
@@ -348,10 +349,20 @@ public static class PortTouch
 
 	private static void Add(string label, bool right, float x, float y, float r, int actions, float tune = 0f, float vertical = 0f)
 	{
-		float h = size.y;
+		float h = size.y, alpha = PortControls.Alpha;
+		// The player's own place and size, in gameplay only: other screens reuse the same labels at other places.
+		PortControls.Place own;
+		if ((mode == Mode.Play || mode == Mode.Aiming) && PortControls.Touch(label, out own))
+		{
+			if (own.hidden) return;
+			right = own.right; r = own.r;
+			if (own.alpha > 0f) alpha = own.alpha;
+			// stays on the screen when the file comes from another phone
+			x = Mathf.Clamp(own.x, 0f, area.width / h); y = own.y;
+		}
 		Buttons.Add(new Button
 		{
-			label = label, actions = actions, tune = tune, vertical = vertical, radius = r * h,
+			label = label, actions = actions, tune = tune, vertical = vertical, radius = r * h, alpha = alpha,
 			center = new Vector2(right ? area.xMax - x * h : area.xMin + x * h, y * h)
 		});
 	}

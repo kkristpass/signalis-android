@@ -26,7 +26,7 @@ public static class PortBuild
         var g = BuildTargetGroup.Android;
         PlayerSettings.SetApplicationIdentifier(g, PackageId);
         PlayerSettings.productName = release ? "SIGNALIS" : "SIGNALIS (port dev)";
-        PlayerSettings.bundleVersion = release ? "0.3.0" : "0.1.0-dev";
+        PlayerSettings.bundleVersion = release ? "0.3.1" : "0.1.0-dev";
         PlayerSettings.Android.bundleVersionCode = 1; // Gradle rejects versionCode 0 (project default)
         // The PC build's default cursor texture is not CPU-readable/RGBA32, which logs a build error (StrictMode fail)
         // and a runtime warning. Touch devices have no cursor, so drop it.
@@ -63,8 +63,12 @@ public static class PortBuild
         PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.Vulkan, GraphicsDeviceType.OpenGLES3 });
         // The converted PC files keep normal maps as (255, y, y, x). Shaders must read them so, not as plain x, y, z.
         PlayerSettings.SetNormalMapEncoding(g, NormalMapEncoding.DXT5nm);
+        // As in the PC game: drawing on its own thread, and memory cleaned up in small steps (its boot.config has no
+        // gfx-disable-mt-rendering and has gc-max-time-slice=3). Without them one core did everything: 100% on the Pixel 9a.
+        PlayerSettings.SetMobileMTRendering(g, true);
+        PlayerSettings.gcIncremental = true;
         // Unity's Android defaults are simpler than the PC game's settings: low or medium Standard shader (675 materials use it),
-        // no detail normals, no reflection blending, R11G11B10 instead of half-float HDR. Use the PC values here too (P9-026).
+        // no detail normals, no reflection blending, R11G11B10 instead of half-float HDR. Use the PC values here too.
         foreach (var tier in new[] { GraphicsTier.Tier1, GraphicsTier.Tier2, GraphicsTier.Tier3 })
         {
             var pc = UnityEditor.Rendering.EditorGraphicsSettings.GetTierSettings(BuildTargetGroup.Standalone, tier);

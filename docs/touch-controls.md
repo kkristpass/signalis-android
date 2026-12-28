@@ -21,6 +21,12 @@
 | Map | Drag anywhere. **BACK** centres it, then closes it |
 | Cutscenes | **SKIP** shows for a few seconds after a touch. Hold it |
 
+## Your own buttons
+
+Open **Mobile settings** on the start page of the app, then **Edit touch buttons**. Drag a button to move it.
+Tap one to change its size or strength or to hide it. With no button chosen, Fainter and Stronger change all of them. PAUSE cannot be hidden.
+This is for walking and fighting. Menus, the bag, the map and puzzles keep their own buttons.
+
 ## Touch and gamepad
 
 - Connecting or using a gamepad hides the buttons.

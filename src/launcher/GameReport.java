@@ -23,6 +23,7 @@ final class GameReport {
     /** Game logs, settings and the newest crash note of Unity. No save games. */
     GameReport files(File dir) {
         part("Mobile settings", head(new File(dir, "mobile.ini"), 2000));
+        part("Own controls", head(new File(dir, "controls.ini"), 4000));
         part("Game log of the last start", head(new File(dir, "game.log"), 450000));
         part("Game log of the start before", head(new File(dir, "game.old.log"), 100000));
         part("Game settings", head(new File(dir, "save/01/settings.ini"), 4000));

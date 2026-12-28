@@ -66,6 +66,12 @@ public static class PortMobile
 			if (File.Exists(ini)) Read(File.ReadAllLines(ini));
 		}
 		catch (Exception e) { Debug.LogWarning("[PortMobile] mobile.ini: " + e.Message); }
+		try
+		{
+			string own = Path.Combine(dir, "controls.ini");
+			if (File.Exists(own)) PortControls.Read(File.ReadAllLines(own));
+		}
+		catch (Exception e) { Debug.LogWarning("[PortMobile] controls.ini: " + e.Message); }
 #if PORT_ANDROID && !UNITY_EDITOR
 		OpenLog(dir);
 #endif

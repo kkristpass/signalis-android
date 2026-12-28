@@ -81,6 +81,7 @@ public class PortHud : MonoBehaviour
 			_label.normal.textColor = Color.white;
 		}
 		var old = GUI.color;
+		GUI.color = new Color(1f, 1f, 1f, PortControls.Alpha);
 		if (!PortTouch.Brief) DrawStick(0);
 		DrawStick(1);
 		for (int i = 0; i < PortTouch.Buttons.Count; i++)
@@ -88,9 +89,9 @@ public class PortHud : MonoBehaviour
 			var b = PortTouch.Buttons[i];
 			bool on = PortTouch.ButtonHeld(i) || (b.actions == 1 << PortTouch.ActionAim && (PortTouch.AimLatched || PlayerState.aiming));
 			var rect = new Rect(b.center.x - b.radius, Screen.height - b.center.y - b.radius, 2 * b.radius, 2 * b.radius);
-			GUI.color = on ? new Color(0.75f, 0.1f, 0.1f, 0.6f) : new Color(0f, 0f, 0f, 0.35f);
+			GUI.color = on ? new Color(0.75f, 0.1f, 0.1f, 0.6f * b.alpha) : new Color(0f, 0f, 0f, 0.35f * b.alpha);
 			GUI.DrawTexture(rect, _disc);
-			GUI.color = new Color(1f, 1f, 1f, on ? 1f : 0.8f);
+			GUI.color = new Color(1f, 1f, 1f, (on ? 1f : 0.8f) * b.alpha);
 			GUI.DrawTexture(rect, _ring);
 			_label.fontSize = Mathf.Max(8, Mathf.RoundToInt(b.radius * (b.label.Length > 5 ? 0.36f : 0.42f)));
 			GUI.Label(rect, b.label, _label);

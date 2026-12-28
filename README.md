@@ -23,8 +23,8 @@
 ## Features
 
 - **Runs directly on the phone**, without an emulator
-- **Touch controls** made for the game, menus and puzzles
-- **Gamepad support:** connect one and the touch buttons disappear
+- **Touch controls** made for the game, menus and puzzles. Move, resize and hide the buttons as you like
+- **Gamepad support:** connect one and the touch buttons disappear. You can choose your own buttons
 - **Settings for your phone:** resolution, 30 or 60 FPS limit, potato mode for weak phones, FPS display
 - **Graphics driver choice:** Vulkan or OpenGL ES. On Snapdragon phones also your own Turnip driver (experimental)
 - **Save games:** export and import them, also from the PC version
@@ -57,6 +57,8 @@ You can delete the copied PC files afterwards. Some updates need them again.
 ![Touch layout](docs/touch-layout.png)
 
 Drag on the left half to walk, and tap **USE** to open doors and pick things up. Touching the screen brings the buttons back when a gamepad has hidden them. [All touch controls](docs/touch-controls.md)
+
+To change the touch buttons or the gamepad buttons, open **Mobile settings** on the start page of the app.
 
 ## Common questions
 
@@ -111,7 +113,7 @@ First look at the known gaps in [STATUS.md](STATUS.md). If it is not there, tap 
 | `src/launcher` | The app's start screen: finds your game files, converts them, starts the game |
 | `src/converter` | The converter |
 | `src/driver` | Loads the player's own Vulkan driver, with [libadrenotools](https://github.com/bylaws/libadrenotools) |
-| `src/touch` | On-screen controls, the switch between touch and gamepad, and the mobile settings |
+| `src/touch` | Touch and gamepad controls, the switch between them, and the mobile settings |
 | `src/editor` | Unity build script and automatic tests for the touch controls and the mobile settings |
 | `tools/shaders` | Tools that compare a shader with the compiled one in a Unity 2020.3 game you own |
 | `docs` | How the controls work, and [technical notes](docs/technical-notes.md) |

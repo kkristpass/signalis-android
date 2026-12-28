@@ -72,9 +72,12 @@ public final class LauncherActivity extends Activity {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private LinearLayout page;
     private TextView stepText;
-    /** 0 the normal page, 1 mobile settings, 2 problem report, 3 save games. */
+    /** 0 the normal page, 1 mobile settings, 2 problem report, 3 save games, 4 gamepad buttons. */
     private int sub;
     private String report;
+    /** The action that waits for a gamepad button. */
+    private ControlSettings.Action waiting;
+    private AlertDialog prompt;
     private ProgressBar bar;
     private final Runnable tick = new Runnable() { @Override public void run() { update(); } };
 
@@ -93,10 +96,10 @@ public final class LauncherActivity extends Activity {
     }
 
     @Override protected void onResume() { super.onResume(); visible = true; getSystemService(android.app.NotificationManager.class).cancel(2); show(); }
-    @Override protected void onPause() { visible = false; handler.removeCallbacks(tick); super.onPause(); }
+    @Override protected void onPause() { visible = false; if (prompt != null) prompt.dismiss(); handler.removeCallbacks(tick); super.onPause(); }
 
     @Override public void onBackPressed() {
-        if (sub != 0) { sub = 0; show(); return; }
+        if (sub != 0) { sub = sub == 4 ? 1 : 0; show(); return; }
         if (job != null && !job.finished) moveTaskToBack(true); else super.onBackPressed();
     }
 
@@ -108,6 +111,7 @@ public final class LauncherActivity extends Activity {
         if (sub == 1) { settingsScreen(); return; }
         if (sub == 2) { reportScreen(); return; }
         if (sub == 3) { savesScreen(); return; }
+        if (sub == 4) { padScreen(); return; }
         boolean ready = false;
         try { ready = installer().ready(banks()); } catch (Exception e) { Log.e(TAG, "state", e); }
         if (ready) readyScreen(); else startScreen();
@@ -201,6 +205,9 @@ public final class LauncherActivity extends Activity {
         choice("Show FPS", new String[] {"Off", "On"}, m.fps ? 1 : 0,
                 "Frames per second, and the longest frame in milliseconds, at the top of the screen.",
                 new Pick() { @Override public void at(int i) { m.fps = i == 1; store(m); } });
+        text("Controls", 17, Color.WHITE);
+        button("Edit touch buttons", false, new Runnable() { @Override public void run() { startActivity(new Intent(LauncherActivity.this, TouchEditorActivity.class)); } });
+        button("Gamepad buttons", false, new Runnable() { @Override public void run() { go(4); } });
         text("To fill the whole screen, use the picture options in the game's own settings.", 14, 0xFFB0B0B0);
         button("Back", true, new Runnable() { @Override public void run() { go(0); } });
     }
@@ -228,6 +235,61 @@ public final class LauncherActivity extends Activity {
         catch (Exception e) { Log.e(TAG, "driver", e); message("The file could not be read."); return; }
         show();
         message("The driver is ready. Switch it on in this list.");
+    }
+
+    // ---- gamepad buttons
+
+    private void padScreen() {
+        head();
+        final File dir = getExternalFilesDir(null);
+        final ControlSettings c = new ControlSettings(dir);
+        final int layout = ControlSettings.layout(dir);
+        text("Gamepad buttons", 22, Color.WHITE);
+        text("Tap an action, then press the button you want on your gamepad. This changes the buttons while you play. Menus keep the normal buttons. Names are those of an Xbox gamepad.", 14, 0xFFB0B0B0);
+        for (final ControlSettings.Action a : ControlSettings.ACTIONS) {
+            String also = c.alsoOn(a, layout);
+            boolean own = c.pad.containsKey(a.id);
+            button(a.name + ":  " + c.shown(a, layout) + (own ? "  (yours)" : "") + (also.isEmpty() ? "" : "\nAlso on this button: " + also), false, new Runnable() { @Override public void run() { ask(a); } });
+        }
+        if (!c.pad.isEmpty()) button("Reset all gamepad buttons", false, new Runnable() { @Override public void run() { c.pad.clear(); keep(c); } });
+        button("Back", true, new Runnable() { @Override public void run() { go(1); } });
+    }
+
+    private void keep(ControlSettings c) {
+        try { c.save(); } catch (IOException e) { Log.e(TAG, "controls", e); message("The buttons could not be saved. Check that your phone has free space."); }
+        show();
+    }
+
+    private void ask(final ControlSettings.Action a) {
+        waiting = a;
+        prompt = new AlertDialog.Builder(this).setTitle(a.name).setMessage("Press the button on your gamepad now.")
+                .setNeutralButton("Normal button", new android.content.DialogInterface.OnClickListener() { @Override public void onClick(android.content.DialogInterface d, int w) { ControlSettings c = new ControlSettings(getExternalFilesDir(null)); c.pad.remove(a.id); keep(c); } })
+                .setNegativeButton("Cancel", null).create();
+        prompt.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() { @Override public void onDismiss(android.content.DialogInterface d) { waiting = null; prompt = null; } });
+        // the window of the question gets the gamepad, not this page
+        prompt.setOnKeyListener(new android.content.DialogInterface.OnKeyListener() { @Override public boolean onKey(android.content.DialogInterface d, int code, android.view.KeyEvent e) {
+            int b = PadButtons.key(code);
+            if (b < 0) return false;
+            // Android makes "cross" presses out of the left stick: those are marked as fallback and do not count
+            if (e.getAction() == android.view.KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0 && (e.getFlags() & android.view.KeyEvent.FLAG_FALLBACK) == 0) pressed(b);
+            return true;
+        } });
+        prompt.show();
+        prompt.getWindow().getDecorView().setOnGenericMotionListener(new View.OnGenericMotionListener() { @Override public boolean onGenericMotion(View v, android.view.MotionEvent e) {
+            int b = PadButtons.motion(e);
+            if (b >= 0) pressed(b);
+            return e.isFromSource(android.view.InputDevice.SOURCE_JOYSTICK);
+        } });
+    }
+
+    private void pressed(int button) {
+        ControlSettings.Action a = waiting;
+        if (a == null) return;
+        waiting = null;
+        ControlSettings c = new ControlSettings(getExternalFilesDir(null));
+        c.pad.put(a.id, button);
+        if (prompt != null) prompt.dismiss();
+        keep(c);
     }
 
     private interface Pick { void at(int i); }
