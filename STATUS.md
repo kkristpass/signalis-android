@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-28
+Last updated: 2026-12-29
 
 ## Tested phones
 
@@ -8,10 +8,11 @@ Last updated: 2026-12-28
 |---|---|---|---|
 | Google Pixel 9a | 17 | Mali-G715 (Vulkan) | Converts and runs. Only short tests so far |
 | OnePlus CPH2719 (Nord CE5) | 16 | Mali-G615 (driver r44) | Player report, 0.3.3: runs well with OpenGL ES. Vulkan crashes in the graphics driver; since 0.3.4 the app then switches to OpenGL ES by itself |
+| Samsung Galaxy M55 5G | 16 | not known | Player report, 0.3.4: runs fine, no stutter |
 
 ## Seen working on the phone
 
-App 0.3.4 was seen starting and playing the first part of the game. Converting the files was last seen with 0.2.4, which makes the same game data. Some of the other points were seen in older test versions only.
+App 0.3.5 was seen starting and playing the first part of the game. Converting the files was last seen with 0.2.4, which makes the same game data. Some of the other points were seen in older test versions only.
 
 - Converting the PC files, and starting the converted game
 - Start, title, menus, loading a save
@@ -22,6 +23,7 @@ App 0.3.4 was seen starting and playing the first part of the game. Converting t
 - 0.3.2: dying and going back to the menu (before, the game got stuck on the blue screen), and the effect around enemies, which is now drawn only when it can be seen
 - 0.3.3: the replacement picture format for phones that stay black with OpenGL ES, confirmed on a OnePlus CPH2719
 - 0.3.4: the flashlight with less work for the same light
+- 0.3.5: ultrawide, auto aim and skip intro
 - Sound and music
 - Xbox Wireless Controller
 
@@ -33,6 +35,7 @@ App 0.3.4 was seen starting and playing the first part of the game. Converting t
 - 0.3.2: the result screens in the Residential, Rotfront and Labyrinth levels and at the end. They had the same mistake as the death screen
 - 0.3.4: switching to OpenGL ES after a crash in the Vulkan driver, with the crash report of a player
 - 0.3.4: all 16 levels opened by a test: 217 rooms, about 970 objects, 54 cutscenes. No fights, puzzles or bosses
+- 0.3.5: ultrawide in all 16 levels, only in the picture size of the Pixel 9a. Auto aim with the pistol in seven levels, no bosses
 - Clear messages for wrong, missing or damaged game files
 
 ## Known gaps
@@ -44,4 +47,4 @@ App 0.3.4 was seen starting and playing the first part of the game. Converting t
 - Some marks on walls and floors (193 decals) are not shown.
 - Steam features (achievements, cloud saves) are off.
 - Most of the later levels have not been played on a phone.
-- Snapdragon and Exynos phones have not been tried.
+- Few phones have been tried so far.

@@ -65,6 +65,7 @@ public static class PortEnemyCam
 	/// <summary>After every LateUpdate, before the first camera: draws the picture when a camera of this frame shows a veil.</summary>
 	public static void Frame()
 	{
+		PortWide.Frame();
 		PortShaderCheck.Frame();
 		PortScreenFormat.Frame();
 		if (!cam || !cam.gameObject.activeInHierarchy) return;

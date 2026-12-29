@@ -15,6 +15,7 @@ Under the MIT License (text below):
 - Outline Effect, Copyright (c) 2015 José Guerreiro
 - Unity built-in shaders, Copyright (c) 2016 Unity Technologies
 - Steamworks.NET, Copyright (c) 2013-2022 Riley Labrecque
+- SignalisFix, Copyright (c) 2022 Lyall (the mods "Ultrawide" and "Skip intro" follow its ideas)
 
 libadrenotools and liblinkernsbypass, Copyright (c) 2021 Billy Laws (BSD 2-Clause licence, text below). Used only for your own graphics driver.
 

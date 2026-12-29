@@ -15,6 +15,12 @@ final class MobileSettings {
     String graphics = "auto";
     int lines, limit;
     boolean fps, potato;
+    /** Picture as wide as the phone instead of 16:9 (PortWide.cs). */
+    boolean wide;
+    /** No logos before the main menu (OpeningCards.cs). */
+    boolean skipIntro;
+    /** The game aims at the nearest enemy (PortAutoAim.cs). */
+    boolean autoAim;
     /** Use the driver file the player chose (Snapdragon phones). */
     boolean driver;
     /** One start after a crash: the game writes down each shader before it uses it (PortShaderCheck.cs). Not a choice of the player. */
@@ -40,6 +46,9 @@ final class MobileSettings {
         else if (key.equals("driver")) driver = v.equals("true");
         else if (key.equals("check")) check = v.equals("true");
         else if (key.equals("fps")) fps = v.equals("true");
+        else if (key.equals("autoaim")) autoAim = v.equals("true");
+        else if (key.equals("skipintro")) skipIntro = v.equals("true");
+        else if (key.equals("wide")) wide = v.equals("true");
         else if (key.equals("potato")) potato = v.equals("true");
     }
 
@@ -54,7 +63,7 @@ final class MobileSettings {
         if (!t.renameTo(file)) { file.delete(); if (!t.renameTo(file)) throw new IOException("cannot save the settings"); }
     }
 
-    String text() { return "graphics=" + graphics + "\nlines=" + lines + "\nlimit=" + limit + "\nfps=" + fps + "\npotato=" + potato + "\ndriver=" + driver + "\n" + (check ? "check=true\n" : ""); }
+    String text() { return "graphics=" + graphics + "\nlines=" + lines + "\nlimit=" + limit + "\nfps=" + fps + "\npotato=" + potato + "\nwide=" + wide + "\nskipintro=" + skipIntro + "\nautoaim=" + autoAim + "\ndriver=" + driver + "\n" + (check ? "check=true\n" : ""); }
 
     /** Start option of Unity, or null for its own choice (Vulkan, and OpenGL ES where Vulkan does not work). */
     String unityArguments() { return driver || graphics.equals("vulkan") ? "-force-vulkan" : graphics.equals("gles") ? "-force-gles" : null; }

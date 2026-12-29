@@ -6,6 +6,9 @@
 //   check=true          written after a crash: PortShaderCheck names the shader that crashes the driver
 //   format8=true        for tests: PortScreenFormat as on a phone that needs it
 //   oldlamp=true        for tests: the flashlight as the PC game has it, see PortFlashlight
+//   wide=true           picture as wide as the phone instead of 16:9, see PortWide
+//   autoaim=true        the aim stick points at the nearest enemy, see PortAutoAim
+//   skipintro=true      no logos at the start, see OpeningCards
 //   potato=true         the game's own Low-Performance GPU mode, and no fog, mirrors and small extra lights
 // It also writes game.log (this start) and game.old.log (the start before), for problem reports, and keeps the last log
 // of each graphics driver in game.gles.log and game.vulkan.log.
@@ -18,7 +21,7 @@ using UnityEngine.SceneManagement;
 
 public static class PortMobile
 {
-	public static bool showFps, potato;
+	public static bool showFps, potato, skipIntro;
 	public static int limit, lines;
 
 	const int MaxLog = 700 * 1024, MaxSame = 20;
@@ -36,7 +39,7 @@ public static class PortMobile
 
 	public static void Read(string[] rows)
 	{
-		showFps = potato = false; limit = lines = 0;
+		showFps = potato = skipIntro = PortWide.on = PortAutoAim.on = false; limit = lines = 0;
 		foreach (string row in rows)
 		{
 			int at = row.IndexOf('=');
@@ -47,6 +50,9 @@ public static class PortMobile
 			else if (key == "check") PortShaderCheck.on = value == "true";
 			else if (key == "format8") PortScreenFormat.force = value == "true";
 			else if (key == "oldlamp") PortFlashlight.old = value == "true";
+			else if (key == "skipintro") skipIntro = value == "true";
+			else if (key == "autoaim") PortAutoAim.on = value == "true";
+			else if (key == "wide") PortWide.on = value == "true";
 			else if (key == "potato") potato = value == "true";
 			else if (key == "limit" && int.TryParse(value, out n) && (n == 30 || n == 60)) limit = n;
 			else if (key == "lines" && int.TryParse(value, out n) && (n == 360 || n == 720 || n == 1080)) lines = n;
@@ -106,7 +112,7 @@ public static class PortMobile
 			_log.WriteLine(SystemInfo.processorType + ", " + SystemInfo.systemMemorySize + " MB");
 			_log.WriteLine(SystemInfo.graphicsDeviceName + ", " + SystemInfo.graphicsDeviceType + ", " + SystemInfo.graphicsDeviceVersion);
 			_log.WriteLine("screen " + Screen.width + "x" + Screen.height + " " + Screen.currentResolution.refreshRate + " Hz, compute " + SystemInfo.supportsComputeShaders + ", main screen " + (PortScreenFormat.Needed ? "RGBA8" : "RGBA16"));
-			_log.WriteLine("mobile fps=" + showFps + " limit=" + limit + " lines=" + lines + " potato=" + potato);
+			_log.WriteLine("mobile fps=" + showFps + " limit=" + limit + " lines=" + lines + " potato=" + potato + " wide=" + PortWide.on + " skipintro=" + skipIntro + " autoaim=" + PortAutoAim.on);
 			Application.logMessageReceivedThreaded += Log;
 			SceneManager.sceneLoaded += (scene, mode) => Write("scene " + scene.name);
 			Application.lowMemory += () => Write("LOW MEMORY");

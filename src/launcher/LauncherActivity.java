@@ -72,7 +72,7 @@ public final class LauncherActivity extends Activity {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private LinearLayout page;
     private TextView stepText;
-    /** 0 the normal page, 1 mobile settings, 2 problem report, 3 save games, 4 gamepad buttons. */
+    /** 0 the normal page, 1 mobile settings, 2 problem report, 3 save games, 4 gamepad buttons, 5 mods. */
     private int sub;
     private String report;
     /** The action that waits for a gamepad button. */
@@ -112,6 +112,7 @@ public final class LauncherActivity extends Activity {
         if (sub == 2) { reportScreen(); return; }
         if (sub == 3) { savesScreen(); return; }
         if (sub == 4) { padScreen(); return; }
+        if (sub == 5) { modsScreen(); return; }
         boolean ready = false;
         try { ready = installer().ready(banks()); } catch (Exception e) { Log.e(TAG, "state", e); }
         if (ready) readyScreen(); else startScreen();
@@ -174,6 +175,7 @@ public final class LauncherActivity extends Activity {
         }
         button("Play", true, new Runnable() { @Override public void run() { play(); } });
         button("Mobile settings", false, new Runnable() { @Override public void run() { go(1); } });
+        button("Mods", false, new Runnable() { @Override public void run() { go(5); } });
         button("Save games", false, new Runnable() { @Override public void run() { go(3); } });
         text("You can now delete the copied PC folder from your phone. Keep the game on your PC: some app updates need the files again.", 14, 0xFFB0B0B0);
         button("Convert again", false, new Runnable() { @Override public void run() { again(); } });
@@ -209,6 +211,25 @@ public final class LauncherActivity extends Activity {
     private MobileSettings settings() {
         File d = getExternalFilesDir(null);
         return new MobileSettings(d == null ? getFilesDir() : d);
+    }
+
+    /** Mods are parts of the port that a player switches on. The PC mod files themselves cannot run here. */
+    private void modsScreen() {
+        head();
+        final MobileSettings m = settings();
+        text("Mods", 22, Color.WHITE);
+        text("They count from the next start of the game. If the game is still open, close it first. Your saves and game files are not changed.", 14, 0xFFB0B0B0);
+        choice("Ultrawide", new String[] {"Off", "On"}, m.wide ? 1 : 0,
+                "Fills the sides of the screen and shows more of the room. Cutscenes and the inventory stay 16:9. Based on SignalisFix by Lyall.",
+                new Pick() { @Override public void at(int i) { m.wide = i == 1; store(m); } });
+        choice("Auto aim", new String[] {"Off", "On"}, m.autoAim ? 1 : 0,
+                "Tap AIM and Elster turns to the nearest enemy she can see. Push the aim stick towards another enemy to switch. You still fire yourself.",
+                new Pick() { @Override public void at(int i) { m.autoAim = i == 1; store(m); } });
+        choice("Skip intro", new String[] {"Off", "On"}, m.skipIntro ? 1 : 0,
+                "No logos at the start: the game goes straight to the main menu. The very first start is not changed. Idea from SignalisFix by Lyall.",
+                new Pick() { @Override public void at(int i) { m.skipIntro = i == 1; store(m); } });
+        text("Mods made for the PC version cannot be added here.", 13, 0xFF909090);
+        button("Back", true, new Runnable() { @Override public void run() { go(0); } });
     }
 
     private void settingsScreen() {

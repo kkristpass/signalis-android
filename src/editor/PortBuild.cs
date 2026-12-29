@@ -26,7 +26,7 @@ public static class PortBuild
         var g = BuildTargetGroup.Android;
         PlayerSettings.SetApplicationIdentifier(g, PackageId);
         PlayerSettings.productName = release ? "SIGNALIS" : "SIGNALIS (port dev)";
-        PlayerSettings.bundleVersion = release ? "0.3.4" : "0.1.0-dev";
+        PlayerSettings.bundleVersion = release ? "0.3.5" : "0.1.0-dev";
         PlayerSettings.Android.bundleVersionCode = 1; // Gradle rejects versionCode 0 (project default)
         // The PC build's default cursor texture is not CPU-readable/RGBA32, which logs a build error (StrictMode fail)
         // and a runtime warning. Touch devices have no cursor, so drop it.

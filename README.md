@@ -25,6 +25,7 @@
 - **Runs directly on the phone**, without an emulator
 - **Touch controls** made for the game, menus and puzzles. Move, resize and hide the buttons as you like
 - **Gamepad support:** connect one and the touch buttons disappear. You can choose your own buttons
+- **Mods** you can switch on in the app: ultrawide, auto aim, skip intro
 - **Settings for your phone:** resolution, 30 or 60 FPS limit, potato mode for weak phones, FPS display
 - **Graphics driver choice:** Vulkan or OpenGL ES. On Snapdragon phones also your own Turnip driver (experimental)
 - **Save games:** export and import them, also from the PC version
@@ -90,7 +91,7 @@ Open **Mobile settings** on the start page of the app. The settings count from t
 <details>
 <summary><b>Why are there black bars at the sides?</b></summary><br>
 
-The game has a 16:9 picture and most phones are wider. The picture is enlarged in whole steps, so the pixels stay sharp. The picture options in the game's own settings can also fill the screen.
+The game has a 16:9 picture and most phones are wider. To fill the sides, tap **Mods** on the start page of the app and turn on **Ultrawide**. Rooms, close-up views and the main menu then show more at the sides. Cutscenes and the inventory stay 16:9, because they were made for that shape.
 </details>
 
 <details>

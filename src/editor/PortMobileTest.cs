@@ -79,6 +79,11 @@ public static class PortMobileTest
 			Is("same stays", PortMobile.Size(1600, 720, 720), new Vector2Int(1600, 720));
 			Is("full stays", PortMobile.Size(2424, 1080, 0), new Vector2Int(2424, 1080));
 			Is("4:3 at 360 still fits the game", PortMobile.Size(1440, 1080, 360), new Vector2Int(640, 480));
+			PortMobile.Read(new[] { "wide=true" }); Is("wide on", PortWide.on, true); PortMobile.Read(new[] { "wide=1" }); Is("wide off", PortWide.on, false);
+			PortMobile.Read(new[] { "skipintro=true" }); Is("skip intro on", PortMobile.skipIntro, true); PortMobile.Read(new string[0]); Is("skip intro off", PortMobile.skipIntro, false);
+			PortMobile.Read(new[] { "autoaim=true" }); Is("auto aim on", PortAutoAim.on, true); PortMobile.Read(new string[0]); Is("auto aim off", PortAutoAim.on, false);
+			Is("wide Pixel 9a", PortWide.Fit(2424, 1080, true), 808); Is("wide Pixel 9a at 720", PortWide.Fit(1616, 720, true), 808); Is("wide 1440 screen", PortWide.Fit(3120, 1440, true), 780);
+			Is("wide 16:9", PortWide.Fit(1920, 1080, true), 640); Is("wide 4:3", PortWide.Fit(1440, 1080, true), 720); Is("wide limit", PortWide.Fit(3000, 1080, true), 864); Is("wide no screen", PortWide.Fit(0, 0, true), 640);
 			for (int i = 0; i < 31; i++) PortMobile.Count(1f / 60f);
 			Is("frame rate text", PortMobile.Text, "60 FPS   17 ms");
 
