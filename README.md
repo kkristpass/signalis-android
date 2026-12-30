@@ -122,6 +122,16 @@ First look at the known gaps in [STATUS.md](STATUS.md). If it is not there, tap 
 
 The code is here to read and reuse. It does not build into a game by itself: it refers to parts of the game that are not included.
 
+## Licence
+
+The code and documents in this repository are under the [MIT License](LICENSE): you may use, change and share them if you keep the licence text.
+
+The MIT License does **not** cover:
+
+- SIGNALIS itself: its name, story, pictures, music, sound and program code belong to their owners
+- the finished app (APK) as a whole: it also contains program parts of the game and of other companies
+- work by others, which keeps its own licence: see [LICENCES-THIRD-PARTY.txt](LICENCES-THIRD-PARTY.txt)
+
 ## Credits
 
 - SIGNALIS: [rose-engine](https://rose-engine.org/)
