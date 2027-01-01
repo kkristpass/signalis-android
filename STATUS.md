@@ -12,7 +12,7 @@ Last updated: 2027-01-01
 
 ## Seen working on the phone
 
-App 0.3.11 was seen playing in one level (Reeducation). Converting the files was last seen with 0.2.4, which makes the same game data. Some of the other points were seen in older test versions only.
+App 0.3.6 was seen playing in one level (Reeducation). Converting the files was last seen with 0.2.4, which makes the same game data. Some of the other points were seen in older test versions only.
 
 - Converting the PC files, and starting the converted game
 - Start, title, menus, loading a save
@@ -24,7 +24,7 @@ App 0.3.11 was seen playing in one level (Reeducation). Converting the files was
 - 0.3.3: the replacement picture format for phones that stay black with OpenGL ES, confirmed on a OnePlus CPH2719
 - 0.3.4: the flashlight with less work for the same light
 - 0.3.5: ultrawide, auto aim and skip intro
-- 0.3.11: first person and shoulder camera with touch controls, and changing the camera while the game is open
+- 0.3.6: first person and shoulder camera with touch controls, and changing the camera while the game is open
 - Sound and music
 - Xbox Wireless Controller
 
@@ -37,8 +37,8 @@ App 0.3.11 was seen playing in one level (Reeducation). Converting the files was
 - 0.3.4: switching to OpenGL ES after a crash in the Vulkan driver, with the crash report of a player
 - 0.3.4: all 16 levels opened by a test: 217 rooms, about 970 objects, 54 cutscenes. No fights, puzzles or bosses
 - 0.3.5: ultrawide in all 16 levels, only in the picture size of the Pixel 9a. Auto aim with the pistol in seven levels, no bosses
-- 0.3.11: the new cameras in 16 levels, only looked at; walking, doors and aiming in a few of them. The door signs of all 16 levels hang on their doors
-- 0.3.11: Steam sign-in, storing achievements, play time, and the achievements export for the PC. Tried against the real Steam servers, but not with a real account
+- 0.3.6: the new cameras in 16 levels, only looked at; walking, doors and aiming in a few of them. The door signs of all 16 levels hang on their doors
+- 0.3.6: Steam sign-in, storing achievements, play time, and the achievements export for the PC. Tried against the real Steam servers, but not with a real account
 - Clear messages for wrong, missing or damaged game files
 
 ## Known gaps

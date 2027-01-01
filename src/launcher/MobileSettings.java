@@ -60,7 +60,7 @@ final class MobileSettings {
         else if (key.equals("potato")) potato = v.equals("true");
     }
 
-    /** 0.3.9 wrote slow, normal or fast. */
+    /** an older version wrote slow, normal or fast. */
     private static int speed(String v) {
         if (v.equals("slow")) return 60;
         if (v.equals("fast")) return 160;

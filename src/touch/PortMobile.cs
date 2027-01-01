@@ -9,7 +9,7 @@
 //   wide=true           picture as wide as the phone instead of 16:9, see PortWide
 //   autoaim=true        the aim stick points at the nearest enemy, see PortAutoAim
 //   view=first|shoulder  the rooms through Elster's eyes or over her shoulder, see PortView
-//   viewspeed=20..300  how fast the view turns there, in percent (0.3.9 wrote slow, normal or fast)
+//   viewspeed=20..300  how fast the view turns there, in percent (an older version wrote slow, normal or fast)
 //   skipintro=true      no logos at the start, see OpeningCards
 //   potato=true         the game's own Low-Performance GPU mode, and no fog, mirrors and small extra lights
 // It also writes game.log (this start) and game.old.log (the start before), for problem reports, and keeps the last log
