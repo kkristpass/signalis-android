@@ -25,12 +25,13 @@
 - **Runs directly on the phone**, without an emulator
 - **Touch controls** made for the game, menus and puzzles. Move, resize and hide the buttons as you like
 - **Gamepad support:** connect one and the touch buttons disappear. You can choose your own buttons
-- **Mods** you can switch on in the app: ultrawide, auto aim, skip intro
+- **Mods** you can switch on in the app: first person or over-the-shoulder camera, ultrawide, auto aim, skip intro
+- **Achievements:** see them in the app, export them for the PC, or sign in to Steam and the app stores them there (experimental)
 - **Settings for your phone:** resolution, 30 or 60 FPS limit, potato mode for weak phones, FPS display
 - **Graphics driver choice:** Vulkan or OpenGL ES. On Snapdragon phones also your own Turnip driver (experimental)
 - **Save games:** export and import them, also from the PC version
 - **Quick setup:** choose your game folder and the app converts it. This took about a minute on a Pixel 9a
-- **Private:** no ads, no internet access. Your PC files are only read, never changed
+- **Private:** no ads, no tracking. The app uses the internet only to talk to Steam, for achievements and play time. Your PC files are only read, never changed
 
 ## What you need
 
@@ -95,11 +96,19 @@ The game has a 16:9 picture and most phones are wider. To fill the sides, tap **
 </details>
 
 <details>
-<summary><b>Can I use my Steam saves or achievements?</b></summary><br>
+<summary><b>Can I use my Steam saves and achievements?</b></summary><br>
 
 Saves: yes. Zip the folder `save`, which is inside `SIGNALIS_Data`, copy the zip to your phone, and tap **Save games** and **Import saves** in the app. Your saves on the phone are replaced, but you can undo that.
 
-Achievements and Steam cloud saves do not work.
+Achievements: tap **Achievements** on the start page. You see them without signing in. If you sign in to Steam there, the app stores new achievements on Steam and can count your play time. Your password goes only to Steam and is not saved. This is new and hardly tested. You can also export your achievements for the PC game instead.
+
+Steam cloud saves do not work.
+</details>
+
+<details>
+<summary><b>How does the first person camera work?</b></summary><br>
+
+Tap **Mods** on the start page and choose **First person** or **Shoulder** at **Camera**. The left side of the screen walks, the right side looks around. On a gamepad, the right stick looks around. The game was made for the view from above, so rooms have no ceiling, some walls are missing and outdoor places are very dark. Cutscenes and puzzles stay as they are.
 </details>
 
 <details>
@@ -112,10 +121,10 @@ First look at the known gaps in [STATUS.md](STATUS.md). If it is not there, tap 
 
 | Folder | Content |
 |---|---|
-| `src/launcher` | The app's start screen: finds your game files, converts them, starts the game |
+| `src/launcher` | The app's start screen: finds your game files, converts them, starts the game. Also the Steam sign-in and achievements (`SteamLink.java`, `SteamAccount.java`) |
 | `src/converter` | The converter |
 | `src/driver` | Loads the player's own Vulkan driver, with [libadrenotools](https://github.com/bylaws/libadrenotools) |
-| `src/touch` | Touch and gamepad controls, the switch between them, the mobile settings, and fixes for speed and for single phones |
+| `src/touch` | Touch and gamepad controls, the switch between them, the camera mod, the mobile settings, and fixes for speed and for single phones |
 | `src/editor` | Unity build script and automatic tests for the touch controls and the mobile settings |
 | `tools/shaders` | Tools that compare a shader with the compiled one in a Unity 2020.3 game you own |
 | `docs` | How the controls work, and [technical notes](docs/technical-notes.md) |
@@ -136,6 +145,7 @@ The MIT License does **not** cover:
 
 - SIGNALIS: [rose-engine](https://rose-engine.org/)
 - Made using FMOD Studio by Firelight Technologies Pty Ltd.
+- Camera mod: own code, idea from the [Camera Perspective Change Mod](https://www.nexusmods.com/signalis/mods/7) by Cristiferbeast
 - Pathfinding: A* Pathfinding Project (free version) by Aron Granberg
 - Other parts and their licences: [LICENCES-THIRD-PARTY.txt](LICENCES-THIRD-PARTY.txt), also in the app under **Credits and licences**
 

@@ -34,6 +34,13 @@ public static class PortTouchTest
 
     public static void Run()
     {
+        // the mod "Camera": the right side turns the view
+        Reset(); Step(M.Play); PortTouch.LookMode = true; Down(M.Play, 1, new Vector2(1500, 500)); Check(PortTouch.Look == Vector2.zero, "look: nothing on touch-down");
+        down[1] += new Vector2(108, -54); Step(M.Play); Check((PortTouch.Look - new Vector2(0.1f, -0.05f)).magnitude < 1e-4f && PortTouch.Peek == Vector2.zero, "look: as far as the finger moved, no stick"); Step(M.Play); Check(PortTouch.Look == Vector2.zero, "look: finger still, view still");
+        { Vector2 o, q; Check(!PortTouch.Stick(1, out o, out q), "look: no stick ring"); } Down(M.Play, 2, new Vector2(400, 400)); down[2] += new Vector2(0, 130); down[1] += new Vector2(54, 0); Step(M.Play); Check(PortTouch.Move.y > 0.9f && Mathf.Abs(PortTouch.Look.x - 0.05f) < 1e-4f, "look: walk and turn together"); Up(M.Play, 1); Up(M.Play, 2); Check(PortTouch.Look == Vector2.zero, "look: released");
+        foreach (var n in new[] { "FIRE", "AIM", "USE" }) { Down(M.Play, 1, B(n)); down[1] += new Vector2(108, 0); Step(M.Play); Check(Mathf.Abs(PortTouch.Look.x - 0.1f) < 1e-4f && PortTouch.Peek == Vector2.zero, "look: drag from " + n); Up(M.Play, 1); }
+        Down(M.Play, 1, B("RELOAD")); down[1] += new Vector2(108, 0); Step(M.Play); Check(PortTouch.Look == Vector2.zero, "look: not from RELOAD"); Up(M.Play, 1);
+        Down(M.Walk, 1, new Vector2(1500, 500)); down[1] += new Vector2(108, 0); Step(M.Walk); Check(PortTouch.Look == Vector2.zero && PortTouch.Peek.x > 0.5f, "look: the game's own first person keeps its stick"); Up(M.Walk, 1); PortTouch.LookMode = false;
         // every button gives its action, and only that
         foreach (M m in System.Enum.GetValues(typeof(M)))
             for (inv = 0; inv < 3; inv++)

@@ -6,6 +6,8 @@
 //    AIM stays on after one tap (off with the next), so the same thumb can then steer and fire.
 //  - Gameplay reports a joystick to the game: with the mouse type Elster would aim at the last touched point.
 //    Menus, event screens and dialogues keep the mouse type, so tapping on things works as before.
+//  - With the mod "Camera" (PortView) the right side turns the view by as much as the finger moves, like in other games
+//    on a phone; also a finger that began on FIRE, AIM or USE. No stick ring there.
 //  - Menus with the mouse cursor (Mode.Pointer, wherever MenuMouse runs): a finger moves the cursor and highlights, only
 //    a tap without dragging presses, when it is lifted. The game needs the cursor on an entry some frames before the
 //    click (hovering selects the save slot), and a press on touch-down would hit the entry under the old position.
@@ -47,7 +49,7 @@ public static class PortTouch
 		public int id;
 		public Role role;
 		public int button = -1;
-		public Vector2 origin, pos, start;
+		public Vector2 origin, pos, start, last;
 		public float time;
 		public int steps;
 		public bool left, seen, moved, dragged, clicked;
@@ -62,6 +64,9 @@ public static class PortTouch
 	public static Source source = Source.Touch;
 	public static Mode mode = Mode.Menu;
 	public static Vector2 Move, Peek, UiMove;
+	/// <summary>The right side turns the view instead of being a stick; Look: how far fingers moved in this frame, in screen heights.</summary>
+	public static bool LookMode;
+	public static Vector2 Look;
 	public static bool Click;       // this frame is a tap in a cursor menu
 	public static bool PointerOver; // set by MenuMouse: the cursor is on an entry
 	public static bool MapDrag, ScreenButton;
@@ -77,6 +82,8 @@ public static class PortTouch
 	private static int clickIn = -1;
 	private static int pointerFrame = -10;
 	private static int frame = -1;
+	/// <summary>For tests: puts in fingers that nobody has.</summary>
+	public static System.Action<List<Finger>> fake;
 	private static readonly List<Finger> fingers = new List<Finger>();
 	private static EventWalking walking;
 	private static float walkingCheck;
@@ -105,6 +112,7 @@ public static class PortTouch
 		foreach (Track t in tracks)
 		{
 			if (which == 0 ? t.role != Role.Stick : t.role != Role.Aim) continue;
+			if (which == 1 && LookMode) break;
 			origin = t.origin; pos = t.pos;
 			return which == 1 || mode != Mode.Event || t.moved;
 		}
@@ -118,12 +126,14 @@ public static class PortTouch
 		if (frame == Time.frameCount) return;
 		frame = Time.frameCount;
 		fingers.Clear();
+		LookMode = PortView.Steers;
 		for (int i = 0; i < Input.touchCount; i++)
 		{
 			Touch t = Input.GetTouch(i);
 			if (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled) continue;
 			fingers.Add(new Finger(t.fingerId, t.position, t.phase == TouchPhase.Began));
 		}
+		if (fake != null) fake(fingers);
 		AimHoldsButton = PlayerAttack.AimType == PlayerAttack.aimType.hold;
 		bool armed = InventoryManager.EquippedWeapon != null;
 		Step(fingers, new Vector2(Screen.width, Screen.height), Screen.safeArea, CurrentMode(), armed,
@@ -176,7 +186,7 @@ public static class PortTouch
 
 	public static void ResetAll()
 	{
-		tracks.Clear(); Buttons.Clear(); held = 0; Move = Peek = UiMove = Vector2.zero; Tune = 0f;
+		tracks.Clear(); Buttons.Clear(); held = 0; Move = Peek = UiMove = Look = Vector2.zero; Tune = 0f; LookMode = false;
 		Click = PointerOver = MapDrag = ScreenButton = false; clickIn = -1;
 		Run = AimLatched = padWas = false; lastTouch = -100f; source = Source.Touch; mode = Mode.Menu;
 	}
@@ -218,13 +228,14 @@ public static class PortTouch
 		Layout(safe, radio, tuner, inventoryScreen, oldMode);
 
 		// ---- fingers ----
-		held = 0; Tune = 0f; Move = Peek = UiMove = Vector2.zero; Run = Click = MapDrag = ScreenButton = false;
+		held = 0; Tune = 0f; Move = Peek = UiMove = Look = Vector2.zero; Run = Click = MapDrag = ScreenButton = false;
 		foreach (Track t in tracks) t.seen = false;
 		foreach (Finger f in now)
 		{
 			Track t = tracks.Find(x => x.id == f.id && !x.seen);
 			if (t != null && f.began) { tracks.Remove(t); t = null; }
 			if (t == null) { t = Begin(f, time, wake && TwoStick, armed); tracks.Add(t); }
+			t.last = t.steps == 0 ? f.pos : t.pos;
 			t.pos = f.pos;
 			t.seen = true;
 			t.steps++;
@@ -267,7 +278,7 @@ public static class PortTouch
 					}
 					break;
 				}
-				case Role.Aim: AimFrom(t); break;
+				case Role.Aim: if (LookMode && isPlay) Look += (t.pos - t.last) / size.y; else AimFrom(t); break;
 				case Role.Tap:
 					if (mode != Mode.Event || !t.dragged && time - t.time > EventHold) taps++;
 					else if (tracks.Exists(x => x != t && x.role == Role.Tap)) { taps += 2; t.dragged = true; } // Cancel, and no Use when lifted
@@ -283,7 +294,8 @@ public static class PortTouch
 					held |= b.actions;
 					if (b.tune != 0f) Tune = b.tune;
 					if (b.vertical != 0f) { buttonAxis = b.vertical; ScreenButton = true; }
-					if (b.actions == 1 << ActionFire && isPlay) AimFrom(t);
+					if (LookMode && isPlay) { if (b.actions == 1 << ActionFire || b.actions == 1 << ActionAim || b.actions == (1 << 2 | 1 << 3)) Look += (t.pos - t.last) / size.y; }
+					else if (b.actions == 1 << ActionFire && isPlay) AimFrom(t);
 					break;
 				}
 			}

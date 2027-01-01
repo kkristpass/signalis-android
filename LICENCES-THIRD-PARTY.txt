@@ -17,11 +17,15 @@ Under the MIT License (text below):
 - Steamworks.NET, Copyright (c) 2013-2022 Riley Labrecque
 - SignalisFix, Copyright (c) 2022 Lyall (the mods "Ultrawide" and "Skip intro" follow its ideas)
 
+Mod "Camera": the idea comes from the Camera Perspective Change Mod by Cristiferbeast (Nexus Mods). No code or files of it are used.
+
 libadrenotools and liblinkernsbypass, Copyright (c) 2021 Billy Laws (BSD 2-Clause licence, text below). Used only for your own graphics driver.
 
 Resonance Audio, Copyright 2017 Google Inc. (Apache License 2.0, text below)
 
 ACES color tools, Copyright 2015 Academy of Motion Picture Arts and Sciences (text below)
+
+Steam is a trademark of Valve Corporation. The Steam achievements of this app are not made, checked or supported by Valve.
 
 The game also uses commercial Unity packages chosen by its developer. They belong to their authors.
 

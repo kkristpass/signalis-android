@@ -65,6 +65,7 @@ public static class PortEnemyCam
 	/// <summary>After every LateUpdate, before the first camera: draws the picture when a camera of this frame shows a veil.</summary>
 	public static void Frame()
 	{
+		PortView.Frame();
 		PortWide.Frame();
 		PortShaderCheck.Frame();
 		PortScreenFormat.Frame();
@@ -103,6 +104,16 @@ public static class PortEnemyCam
 			var steps = new List<PlayerLoopSystem>(loop.subSystemList[i].subSystemList);
 			steps.Add(new PlayerLoopSystem { type = typeof(PortEnemyCam), updateDelegate = Frame });
 			loop.subSystemList[i].subSystemList = steps.ToArray();
+			for (int k = 0; k < loop.subSystemList.Length; k++)
+			{
+				// for PortView: before anything else of the frame, and around every physics step
+				bool early = loop.subSystemList[k].type == typeof(UnityEngine.PlayerLoop.EarlyUpdate), step = loop.subSystemList[k].type == typeof(UnityEngine.PlayerLoop.FixedUpdate);
+				if (!early && !step) continue;
+				var inner = new List<PlayerLoopSystem>(loop.subSystemList[k].subSystemList);
+				inner.Insert(0, new PlayerLoopSystem { type = typeof(PortView), updateDelegate = early ? (PlayerLoopSystem.UpdateFunction)PortView.Back : PortView.BeforeStep });
+				if (step) inner.Add(new PlayerLoopSystem { type = typeof(PortView), updateDelegate = PortView.AfterStep });
+				loop.subSystemList[k].subSystemList = inner.ToArray();
+			}
 			PlayerLoop.SetPlayerLoop(loop);
 			hooked = true;
 			return;

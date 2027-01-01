@@ -1,6 +1,5 @@
 package local.signalisport.launcher;
 
-import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.AlertDialog;
 import android.app.ApplicationExitInfo;
@@ -17,13 +16,10 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.StatFs;
 import android.util.Log;
-import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
-import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
-import android.widget.ScrollView;
 import android.widget.TextView;
 import java.io.BufferedReader;
 import java.io.File;
@@ -35,9 +31,9 @@ import java.io.OutputStream;
 import java.util.List;
 
 /** The only screen of the launcher: choose the PC game, convert it, play. */
-public final class LauncherActivity extends Activity {
+public final class LauncherActivity extends PageActivity {
     static final String TAG = "SignalisLauncher";
-    private static final int PICK = 1, SAVE = 2, EXPORT = 3, IMPORT = 4, DRIVER = 5;
+    private static final int PICK = 1, SAVE = 2, EXPORT = 3, IMPORT = 4, DRIVER = 5, TROPHIES = 6;
     private static final String STEAM = "https://store.steampowered.com/app/1262350/";
     private static final String ISSUES = "https://github.com/kkristpass/signalis-android/issues";
     private static final String[] STEPS = {"Checking your game files", "Converting the game", "Final check", "Copying music and sound"};
@@ -70,9 +66,8 @@ public final class LauncherActivity extends Activity {
     }
 
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private LinearLayout page;
     private TextView stepText;
-    /** 0 the normal page, 1 mobile settings, 2 problem report, 3 save games, 4 gamepad buttons, 5 mods. */
+    /** 0 the normal page, 1 mobile settings, 2 problem report, 3 save games, 4 gamepad buttons, 5 mods, 6 achievements, 7 Steam sign-in. */
     private int sub;
     private String report;
     /** The action that waits for a gamepad button. */
@@ -81,25 +76,11 @@ public final class LauncherActivity extends Activity {
     private ProgressBar bar;
     private final Runnable tick = new Runnable() { @Override public void run() { update(); } };
 
-    @Override protected void onCreate(Bundle b) {
-        super.onCreate(b);
-        page = new LinearLayout(this);
-        page.setOrientation(LinearLayout.VERTICAL);
-        page.setGravity(Gravity.CENTER_HORIZONTAL);
-        LinearLayout middle = new LinearLayout(this);
-        middle.setGravity(Gravity.CENTER);
-        middle.addView(page, new LinearLayout.LayoutParams(Math.min(dp(560), getResources().getDisplayMetrics().widthPixels), -2));
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
-        scroll.addView(middle);
-        setContentView(scroll);
-    }
-
-    @Override protected void onResume() { super.onResume(); visible = true; getSystemService(android.app.NotificationManager.class).cancel(2); show(); }
+    @Override protected void onResume() { super.onResume(); visible = true; getSystemService(android.app.NotificationManager.class).cancel(2); show(); sendAchievements(false); }
     @Override protected void onPause() { visible = false; if (prompt != null) prompt.dismiss(); handler.removeCallbacks(tick); super.onPause(); }
 
     @Override public void onBackPressed() {
-        if (sub != 0) { sub = sub == 4 ? 1 : 0; show(); return; }
+        if (sub != 0) { leave(); return; }
         if (job != null && !job.finished) moveTaskToBack(true); else super.onBackPressed();
     }
 
@@ -113,26 +94,46 @@ public final class LauncherActivity extends Activity {
         if (sub == 3) { savesScreen(); return; }
         if (sub == 4) { padScreen(); return; }
         if (sub == 5) { modsScreen(); return; }
+        if (sub == 6) { steamScreen(); return; }
+        if (sub == 7) { signInScreen(); return; }
         boolean ready = false;
         try { ready = installer().ready(banks()); } catch (Exception e) { Log.e(TAG, "state", e); }
         if (ready) readyScreen(); else startScreen();
     }
 
     private void head() {
-        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        page.removeAllViews();
-        int p = dp(24);
-        page.setPadding(p, dp(40), p, dp(40));
-        text("SIGNALIS", 30, Color.WHITE);
-        text("Unofficial Android port", 16, 0xFFB0B0B0);
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_SECURE);
+        clear();
+        TextView t = text("SIGNALIS", 34, Color.WHITE);
+        t.setLetterSpacing(.22f);
+        t.setTypeface(android.graphics.Typeface.create("sans-serif-light", 0));
+        View line = new View(this);
+        line.setBackgroundColor(RED);
+        line.setLayoutParams(new LinearLayout.LayoutParams(dp(56), dp(3)));
+        add(line, 6);
+        text("Unofficial Android port", 14, DIM);
+    }
+
+    /** A page behind the first one. */
+    private void head(String name, String help) {
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_SECURE);
+        title(name, help, new Runnable() { @Override public void run() { leave(); } });
+    }
+
+    /** One step back. */
+    private void leave() {
+        if (sub == 7 && wait != null) { wait.stop = true; wait = null; }
+        go(sub == 4 ? 1 : sub == 7 ? 6 : 0);
     }
 
     private void foot() {
-        text("SIGNALIS is made by rose-engine. This is a free fan project. It is not made or supported by rose-engine or the publisher, so please do not ask them for help.", 13, 0xFF909090);
-        button("SIGNALIS on Steam", false, new Runnable() { @Override public void run() { open(STEAM); } });
-        button("Report a problem", false, new Runnable() { @Override public void run() { go(2); } });
-        button("Credits and licences", false, new Runnable() { @Override public void run() { licences(); } });
-        text("Made using FMOD Studio by Firelight Technologies Pty Ltd.", 12, 0xFF909090);
+        section("More");
+        card();
+        row("Report a problem", null, new Runnable() { @Override public void run() { go(2); } });
+        row("SIGNALIS on Steam", null, new Runnable() { @Override public void run() { open(STEAM); } });
+        row("Credits and licences", null, new Runnable() { @Override public void run() { licences(); } });
+        close();
+        text("SIGNALIS is made by rose-engine. This is a free fan project, not made or supported by rose-engine or the publisher. Please do not ask them for help.\n\nMade using FMOD Studio by Firelight Technologies Pty Ltd.", 12, DIM);
     }
 
     private void licences() {
@@ -145,40 +146,44 @@ public final class LauncherActivity extends Activity {
 
     private void startScreen() {
         head();
-        text("You need your own PC version of the game from Steam. No game files are included in this app.", 16, Color.WHITE);
-        text("1. On your PC, open the game folder in Steam: right-click SIGNALIS, Manage, Browse local files.\n\n"
-                + "2. Copy the folder SIGNALIS_Data to your phone. Put it inside a new folder, for example Documents/SIGNALIS. Android does not let apps open the Download folder itself.\n\n"
-                + "3. Tap the button and choose that folder.\n\n"
-                + "Your PC files are only read, never changed. The game needs about 1.1 GB of free space.", 15, 0xFFD0D0D0);
+        text("Play your own PC copy of the game on this phone. No game files are included in this app: you need SIGNALIS from Steam.", 16, WHITE);
+        card();
+        heading("1.  Find the game on your PC", "In Steam, right-click SIGNALIS, then Manage and Browse local files.");
+        heading("2.  Copy SIGNALIS_Data to this phone", "Put it into a new folder, for example Documents/SIGNALIS. Android does not let apps open the Download folder itself.");
+        heading("3.  Choose that folder here", "Your PC files are only read, never changed. The game needs about 1.1 GB of free space.");
         button("Choose game folder", true, new Runnable() { @Override public void run() { pick(); } });
+        close();
         foot();
     }
 
     private void readyScreen() {
         head();
-        text("The game is ready.", 16, Color.WHITE);
         final long crash = lastCrash();
         MobileSettings set = settings();
         DriverFile driver = new DriverFile(getFilesDir());
         if (set.driver && !gameRuns() && (driver.failed() || crash > getPreferences(MODE_PRIVATE).getLong("driver", Long.MAX_VALUE))) {
             set.driver = false; store(set); driver.good();
-            text("The game did not run well with your own graphics driver. It is switched off, and the game uses the driver of your phone again.", 15, 0xFFFFB4AB);
+            notice("The game did not run well with your own graphics driver. It is switched off, and the game uses the driver of your phone again.", WARN);
         }
         else vulkanCrash(set, crash);
         if (crash > 0 && crash == getPreferences(MODE_PRIVATE).getLong("vulkan", 0)) {
-            text("The game crashed inside the Vulkan graphics driver of your phone. It now uses OpenGL ES instead, so just tap Play again. You can change this in the mobile settings.", 15, 0xFFFFD79B);
+            notice("The game crashed inside the Vulkan graphics driver of your phone. It now uses OpenGL ES instead, so just tap Play again. You can change this in the settings.", GOLD);
             if (crash > getPreferences(MODE_PRIVATE).getLong("crash", 0)) button("Make a report", false, new Runnable() { @Override public void run() { getPreferences(MODE_PRIVATE).edit().putLong("crash", crash).apply(); go(2); } });
         }
         else if (crash > getPreferences(MODE_PRIVATE).getLong("crash", 0)) {
-            text("The game stopped with an error last time. Please send a report, so it can be fixed. You can also try another graphics driver in the mobile settings.", 15, 0xFFFFB4AB);
+            notice("The game stopped with an error last time. Please send a report, so it can be fixed. You can also try another graphics driver in the settings.", WARN);
             button("Make a report", false, new Runnable() { @Override public void run() { getPreferences(MODE_PRIVATE).edit().putLong("crash", crash).apply(); go(2); } });
         }
         button("Play", true, new Runnable() { @Override public void run() { play(); } });
-        button("Mobile settings", false, new Runnable() { @Override public void run() { go(1); } });
-        button("Mods", false, new Runnable() { @Override public void run() { go(5); } });
-        button("Save games", false, new Runnable() { @Override public void run() { go(3); } });
-        text("You can now delete the copied PC folder from your phone. Keep the game on your PC: some app updates need the files again.", 14, 0xFFB0B0B0);
-        button("Convert again", false, new Runnable() { @Override public void run() { again(); } });
+        SteamAccount steam = new SteamAccount(this);
+        int saves = SaveFiles.games(new File(getExternalFilesDir(null), "save"));
+        tiles(new String[] {"i_settings", "i_mods", "i_trophy", "i_save"}, new String[] {"Settings", "Mods", "Achievements", "Save games"},
+                new String[] {"Picture and controls", "Ultrawide, auto aim", steam.have().size() + " of " + Achievements.COUNT, saves == 1 ? "1 saved game" : saves + " saved games"},
+                new Runnable[] {new Runnable() { @Override public void run() { go(1); } }, new Runnable() { @Override public void run() { go(5); } }, new Runnable() { @Override public void run() { go(6); } }, new Runnable() { @Override public void run() { go(3); } }});
+        card();
+        heading("Game files", "The game is converted and ready. You can delete the copied PC folder from this phone. Keep the game on your PC: some app updates need the files again.");
+        row("Convert again", null, new Runnable() { @Override public void run() { again(); } });
+        close();
         foot();
     }
 
@@ -204,7 +209,7 @@ public final class LauncherActivity extends Activity {
         } catch (IOException e) { return null; }
     }
 
-    private void go(int page) { sub = page; report = null; show(); ((ScrollView) this.page.getParent().getParent()).scrollTo(0, 0); }
+    private void go(int page) { sub = page; report = null; show(); scroll.scrollTo(0, 0); }
 
     // ---- mobile settings
 
@@ -215,28 +220,35 @@ public final class LauncherActivity extends Activity {
 
     /** Mods are parts of the port that a player switches on. The PC mod files themselves cannot run here. */
     private void modsScreen() {
-        head();
+        head("Mods", "Changes to the game that you can switch on. Your saves and game files are not changed. Mods made for the PC version cannot be added here.");
         final MobileSettings m = settings();
-        text("Mods", 22, Color.WHITE);
-        text("They count from the next start of the game. If the game is still open, close it first. Your saves and game files are not changed.", 14, 0xFFB0B0B0);
+        text(NEXT, 14, GREY);
         choice("Ultrawide", new String[] {"Off", "On"}, m.wide ? 1 : 0,
                 "Fills the sides of the screen and shows more of the room. Cutscenes and the inventory stay 16:9. Based on SignalisFix by Lyall.",
                 new Pick() { @Override public void at(int i) { m.wide = i == 1; store(m); } });
+        int view = 0;
+        for (int i = 0; i < MobileSettings.VIEWS.length; i++) if (MobileSettings.VIEWS[i].equals(m.view)) view = i;
+        choice("Camera", new String[] {"Normal", "First person", "Shoulder"}, view,
+                "Experimental. See the rooms through Elster's eyes, or over her shoulder. Left side or left stick: walk where you look. Right side or right stick: look around. She aims where you look, and Auto aim helps. On a gamepad, run + stick back turns around quickly. The game was made for the view from above: rooms have no ceiling, and some things may look odd. Cutscenes and puzzles stay as they are. Idea from the Camera Perspective Change Mod by Cristiferbeast, code by this port.",
+                new Pick() { @Override public void at(int i) { m.view = MobileSettings.VIEWS[i]; store(m); if (visible) show(); } });
+        if (view > 0) {
+            slider("Look sensitivity", MobileSettings.SLOWEST, MobileSettings.FASTEST, MobileSettings.STEP, m.viewSpeed, "%",
+                    "How fast you look around with the camera above. 100% is normal. To turn up and down around, use the option in the game that inverts the Y axis in first person.",
+                    new Pick() { @Override public void at(int i) { m.viewSpeed = i; store(m); } });
+        }
         choice("Auto aim", new String[] {"Off", "On"}, m.autoAim ? 1 : 0,
                 "Tap AIM and Elster turns to the nearest enemy she can see. Push the aim stick towards another enemy to switch. You still fire yourself.",
                 new Pick() { @Override public void at(int i) { m.autoAim = i == 1; store(m); } });
         choice("Skip intro", new String[] {"Off", "On"}, m.skipIntro ? 1 : 0,
                 "No logos at the start: the game goes straight to the main menu. The very first start is not changed. Idea from SignalisFix by Lyall.",
                 new Pick() { @Override public void at(int i) { m.skipIntro = i == 1; store(m); } });
-        text("Mods made for the PC version cannot be added here.", 13, 0xFF909090);
-        button("Back", true, new Runnable() { @Override public void run() { go(0); } });
     }
 
     private void settingsScreen() {
-        head();
+        head("Settings", "These are the settings of the phone version. To change the picture shape, brightness, sound and language, use the options in the game itself.");
         final MobileSettings m = settings();
-        text("Mobile settings", 22, Color.WHITE);
-        text("They count from the next start of the game. If the game is still open, close it first.", 14, 0xFFB0B0B0);
+        text(NEXT, 14, GREY);
+        section("Picture");
         choice("Graphics driver", new String[] {"Automatic", "Vulkan", "OpenGL ES"}, java.util.Arrays.asList(MobileSettings.GRAPHICS).indexOf(m.graphics),
                 "Try another one if the game crashes or looks wrong. Automatic takes Vulkan where the phone has it.",
                 new Pick() { @Override public void at(int i) { m.graphics = MobileSettings.GRAPHICS[i]; store(m); } });
@@ -253,11 +265,11 @@ public final class LauncherActivity extends Activity {
         choice("Show FPS", new String[] {"Off", "On"}, m.fps ? 1 : 0,
                 "Frames per second, and the longest frame in milliseconds, at the top of the screen.",
                 new Pick() { @Override public void at(int i) { m.fps = i == 1; store(m); } });
-        text("Controls", 17, Color.WHITE);
-        button("Edit touch buttons", false, new Runnable() { @Override public void run() { startActivity(new Intent(LauncherActivity.this, TouchEditorActivity.class)); } });
-        button("Gamepad buttons", false, new Runnable() { @Override public void run() { go(4); } });
-        text("To fill the whole screen, use the picture options in the game's own settings.", 14, 0xFFB0B0B0);
-        button("Back", true, new Runnable() { @Override public void run() { go(0); } });
+        section("Controls");
+        card();
+        row("Touch buttons", "Move, resize, hide", new Runnable() { @Override public void run() { startActivity(new Intent(LauncherActivity.this, TouchEditorActivity.class)); } });
+        row("Gamepad buttons", null, new Runnable() { @Override public void run() { go(4); } });
+        close();
     }
 
     /** Qualcomm phones only: the drivers people offer (Turnip) are made for Adreno graphics. */
@@ -266,14 +278,13 @@ public final class LauncherActivity extends Activity {
     private void driverPart(final MobileSettings m) {
         final DriverFile d = new DriverFile(getFilesDir());
         final boolean have = d.library() != null;
-        if (have) choice("Your own Vulkan driver (experimental)", new String[] {"Off", "On"}, m.driver ? 1 : 0, "Chosen file: " + d.title() + ". When it is on, the choice above does not count. If the game crashes with it, the app switches it off again. Your saves are safe.",
+        if (have) choice("Your own Vulkan driver", new String[] {"Off", "On"}, m.driver ? 1 : 0, "Experimental. Chosen file: " + d.title() + ". When it is on, the choice above does not count. If the game crashes with it, the app switches it off again. Your saves are safe.",
                 new Pick() { @Override public void at(int i) { m.driver = i == 1; if (i == 1) { d.good(); getPreferences(MODE_PRIVATE).edit().putLong("driver", System.currentTimeMillis()).apply(); } store(m); } });
-        else {
-            text("Your own Vulkan driver (experimental)", 17, Color.WHITE);
-            text("For Snapdragon phones: use a Turnip driver, a zip file for Adreno. This is new and not tested on many phones. If the game crashes with it, the app goes back to the driver of your phone. Take drivers only from places you trust, because they run as part of the game.", 13, 0xFF909090);
-        }
-        button(have ? "Choose another driver file" : "Choose driver file", false, new Runnable() { @Override public void run() { files(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*"), DRIVER); } });
-        if (have) button("Remove the driver", false, new Runnable() { @Override public void run() { if (gameRuns()) { message("The game is still open. Save and close it first."); return; } d.remove(); m.driver = false; store(m); show(); } });
+        card();
+        if (!have) heading("Your own Vulkan driver", "Experimental, for Snapdragon phones: use a Turnip driver, a zip file for Adreno. This is new and not tested on many phones. If the game crashes with it, the app goes back to the driver of your phone. Take drivers only from places you trust, because they run as part of the game.");
+        row(have ? "Choose another driver file" : "Choose driver file", null, new Runnable() { @Override public void run() { files(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*"), DRIVER); } });
+        if (have) row("Remove the driver", null, new Runnable() { @Override public void run() { if (gameRuns()) { message("The game is still open. Save and close it first."); return; } d.remove(); m.driver = false; store(m); show(); } });
+        close();
     }
 
     private void installDriver(Uri u) {
@@ -288,19 +299,17 @@ public final class LauncherActivity extends Activity {
     // ---- gamepad buttons
 
     private void padScreen() {
-        head();
+        head("Gamepad buttons", "Tap an action, then press the button you want on your gamepad. This changes the buttons while you play. Menus keep the normal buttons. Names are those of an Xbox gamepad.");
         final File dir = getExternalFilesDir(null);
         final ControlSettings c = new ControlSettings(dir);
         final int layout = ControlSettings.layout(dir);
-        text("Gamepad buttons", 22, Color.WHITE);
-        text("Tap an action, then press the button you want on your gamepad. This changes the buttons while you play. Menus keep the normal buttons. Names are those of an Xbox gamepad.", 14, 0xFFB0B0B0);
+        card();
         for (final ControlSettings.Action a : ControlSettings.ACTIONS) {
             String also = c.alsoOn(a, layout);
-            boolean own = c.pad.containsKey(a.id);
-            button(a.name + ":  " + c.shown(a, layout) + (own ? "  (yours)" : "") + (also.isEmpty() ? "" : "\nAlso on this button: " + also), false, new Runnable() { @Override public void run() { ask(a); } });
+            row(a.name, c.shown(a, layout) + (c.pad.containsKey(a.id) ? "  (yours)" : "") + (also.isEmpty() ? "" : "\nalso " + also), new Runnable() { @Override public void run() { ask(a); } });
         }
+        close();
         if (!c.pad.isEmpty()) button("Reset all gamepad buttons", false, new Runnable() { @Override public void run() { c.pad.clear(); keep(c); } });
-        button("Back", true, new Runnable() { @Override public void run() { go(1); } });
     }
 
     private void keep(ControlSettings c) {
@@ -340,7 +349,7 @@ public final class LauncherActivity extends Activity {
         keep(c);
     }
 
-    private interface Pick { void at(int i); }
+    private static final String NEXT = "Changes count from the next start of the game. If the game is still open, close it first.";
 
     private static int index(int[] list, int v) { for (int i = 0; i < list.length; i++) if (list[i] == v) return i; return 0; }
 
@@ -348,56 +357,283 @@ public final class LauncherActivity extends Activity {
         try { m.save(); } catch (IOException e) { Log.e(TAG, "settings", e); message("The settings could not be saved. Check that your phone has free space."); }
     }
 
-    private void choice(String title, final String[] names, int now, String help, final Pick pick) {
-        text(title, 17, Color.WHITE);
-        LinearLayout row = new LinearLayout(this);
-        final Button[] all = new Button[names.length];
-        for (int i = 0; i < names.length; i++) {
-            final int at = i;
-            Button b = all[i] = new Button(this);
-            b.setText(names[i]); b.setAllCaps(false); b.setTextSize(14); b.setTextColor(Color.WHITE); b.setMinHeight(dp(48)); b.setPadding(0, 0, 0, 0);
-            b.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { mark(all, names, at); pick.at(at); } });
-            row.addView(b, new LinearLayout.LayoutParams(0, -2, 1));
+    // ---- achievements
+
+    private static final String STEAM_APP = "com.valvesoftware.android.steam.community";
+    /** Pictures the player has looked at although the achievement is still open. */
+    private static final java.util.Set<String> REVEALED = new java.util.HashSet<>();
+    private static boolean loading, sending;
+    private static String steamNews;
+
+    private void steamScreen() {
+        head("Achievements", "The game notes them in your saves on this phone. Names and pictures come from Steam and are loaded once, so this page needs internet the first time. Tap one you do not have yet to look at it.");
+        final SteamAccount a = new SteamAccount(this);
+        java.util.Set<String> here = a.noted(), there = a.onSteam(), have = a.have();
+        boolean in = a.signedIn();
+        card();
+        text(have.size() + " of " + Achievements.COUNT, 26, WHITE);
+        ProgressBar all = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        all.setMax(Achievements.COUNT);
+        all.setProgress(have.size());
+        add(all, 4);
+        if (in) text(a.asked() ? "On Steam: " + there.size() : "Signed in to Steam", 14, GREY);
+        close();
+        if (steamNews != null) notice(steamNews, GOLD);
+        if (a.memory.getBoolean("gone", false) && !in) notice("Your Steam sign-in has ended. Please sign in again.", WARN);
+
+        TrophyInfo info = new TrophyInfo(getFilesDir());
+        java.util.Map<String, TrophyInfo.One> names = info.all();
+        if (!info.complete()) load(info);
+        card();
+        int i = 0;
+        for (final String id : Achievements.ON_STEAM.values()) {
+            String own = Achievements.WORDS[i++];
+            TrophyInfo.One o = names.get(id);
+            boolean done = have.contains(id), open = REVEALED.contains(id);
+            android.graphics.Bitmap b = o == null ? null : android.graphics.BitmapFactory.decodeFile(info.picture(o).getPath());
+            trophy(o == null ? own : o.name, o == null ? "" : done || open ? o.about : "Tap to reveal", in && a.asked() && done && !there.contains(id) ? "Not on Steam yet" : null, b, done, open,
+                    done || o == null ? null : new Runnable() { @Override public void run() { if (!REVEALED.remove(id)) REVEALED.add(id); show(); } });
         }
-        mark(all, names, now);
-        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-1, -2);
-        l.topMargin = dp(4);
-        page.addView(row, l);
-        text(help, 13, 0xFF909090);
+        close();
+
+        section("Steam");
+        card();
+        if (in) {
+            String name = a.name();
+            heading(name == null ? "Signed in" : "Signed in as " + name, "New achievements go to Steam by themselves: about every ten minutes while you play, and when you open this app. This needs internet.");
+            button(sending ? "Asking Steam…" : "Send now", !sending, new Runnable() { @Override public void run() { sendAchievements(true); show(); } });
+            row("Authorized devices on Steam", null, new Runnable() { @Override public void run() { open("https://store.steampowered.com/account/authorizeddevices"); } });
+            row("Sign out", null, new Runnable() { @Override public void run() { ask("Sign out? Achievements then stay on this phone only, until you sign in again. What is on Steam stays there.\n\nThe app deletes its Steam key. To make the key useless at Steam too, remove \"" + SteamAccount.device() + "\" from your authorized devices on Steam.", "Sign out", new Runnable() { @Override public void run() { a.signOut(); steamNews = null; show(); } }); } });
+            choice("Count play time", new String[] {"Off", "On"}, a.counts() ? 1 : 0, "Steam counts the time while the game is on the screen and you have internet. It is added to your hours of SIGNALIS, which others may see on your profile. Time without internet is not added later. If you play something on your PC at the same time, that game is not interrupted, and the phone does not count. While you play, Android may show a small silent notification: without it Android would cut the connection.",
+                    new Pick() { @Override public void at(int i) { a.counts(i == 1); } });
+        } else {
+            heading("Unlock them on Steam", "Sign in, and the achievements you earn on this phone unlock on your Steam account by themselves. Steam can also count your play time. You can also do nothing: the list above works without a sign-in.");
+            button("Sign in to Steam", true, new Runnable() { @Override public void run() { steamNews = null; go(7); } });
+        }
+        card();
+        heading("With your PC instead", "No sign-in here. Export a small file, copy it to your PC and start the PC game once. The steps are in the file.");
+        if (here.isEmpty()) text("There is nothing to export yet.", 14, GREY);
+        else button("Export for the PC", false, new Runnable() { @Override public void run() { files(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/zip").putExtra(Intent.EXTRA_TITLE, "signalis-achievements.zip"), TROPHIES); } });
+        close();
     }
 
-    private static void mark(Button[] all, String[] names, int on) {
-        for (int i = 0; i < all.length; i++) {
-            all[i].setBackgroundTintList(android.content.res.ColorStateList.valueOf(i == on ? 0xFFB3261E : 0xFF2A2E33));
-            all[i].setSelected(i == on);
-            all[i].setContentDescription(names[i] + (i == on ? ", chosen" : ""));
+    /** Names and pictures. Without internet the page shows our own words, and tries again when it is opened next time. */
+    private void load(final TrophyInfo info) {
+        if (loading) return;
+        loading = true;
+        new Thread("trophies") { @Override public void run() {
+            boolean ok = false;
+            try { info.fetch(); ok = true; } catch (Exception e) { Log.w(TAG, "names and pictures: " + e.getClass().getSimpleName()); }
+            final boolean good = ok;
+            handler.post(new Runnable() { @Override public void run() { loading = false; if (good && visible && sub == 6) show(); } });
+        } }.start();
+    }
+
+    private void exportTrophies(Uri u) {
+        try (OutputStream o = getContentResolver().openOutputStream(u)) { Achievements.export(new SteamAccount(this).noted(), o); }
+        catch (Exception e) { Log.e(TAG, "achievements", e); message("The file could not be saved there. Try another folder."); return; }
+        message("Saved. Copy signalis-achievements.zip to your PC, open it, and follow the steps in READ ME FIRST.");
+    }
+
+    // ---- Steam sign-in
+
+    /** The sign-in that waits for the player's yes. Static, so it goes on while the Steam app is in front. */
+    private static final class Wait {
+        String account;
+        char[] password;
+        volatile SteamLink.SignIn begun;
+        volatile String code, error;
+        volatile boolean wrongCode, stop, finished;
+        void wipe() { char[] p = password; password = null; if (p != null) java.util.Arrays.fill(p, ' '); }
+        String state() { SteamLink.SignIn s = begun; return finished + "|" + (s == null ? "" : s.url) + "|" + (s != null) + "|" + wrongCode + "|" + (code != null); }
+    }
+    private static Wait wait;
+    private static String accountTyped = "";
+
+    private void signInScreen() {
+        head("Steam sign-in", "Steam gives this app a key for your account. The key is kept encrypted on this phone, goes only to Steam, and is used only for the achievements and the play time of SIGNALIS. You can take it back at any time in your authorized devices on Steam.");
+        if (steamNews != null) notice(steamNews, WARN);
+        if (wait != null) { waitScreen(wait); return; }
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE); // no pictures of the password
+        card();
+        heading("With your password", "The easy way when you have only this phone. The password is encrypted with Steam's own key, goes only to Steam, and is not kept. After that you confirm in the Steam app, or type the code of Steam Guard.");
+        final android.widget.EditText name = field("Steam account name", android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        name.setText(accountTyped);
+        final android.widget.EditText pass = field("Password", android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        button("Sign in", true, new Runnable() { @Override public void run() {
+            accountTyped = name.getText().toString().trim();
+            int n = pass.length();
+            if (accountTyped.isEmpty() || n == 0) { message("Type your Steam account name and your password."); return; }
+            char[] p = new char[n];
+            pass.getText().getChars(0, n, p, 0);
+            pass.setText("");
+            signIn(accountTyped, p);
+        } });
+        name.clearFocus();
+        text("This app is unofficial and not made or checked by Valve. Sign in only if you trust it. The code is open on GitHub.", 13, DIM);
+        card();
+        heading("With a QR code", "Without a password. You need the Steam app on another phone: it must scan the code with its camera. For safety, Steam does not take the code from another app on the same phone.");
+        button("Show QR code", false, new Runnable() { @Override public void run() { signIn(null, null); } });
+        close();
+    }
+
+    private void waitScreen(final Wait w) {
+        final SteamLink.SignIn s = w.begun;
+        final String state = w.state();
+        card();
+        if (s == null) text("Asking Steam…", 17, WHITE);
+        else if (w.account == null) {
+            text("Scan this code with the Steam app on your other phone: open Steam Guard there, then Scan a QR code.", 16, WHITE);
+            android.widget.ImageView v = new android.widget.ImageView(this);
+            v.setImageBitmap(picture(QrCode.make(s.url)));
+            v.setContentDescription("QR code for the Steam app");
+            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(dp(250), dp(250));
+            l.gravity = android.view.Gravity.CENTER_HORIZONTAL;
+            v.setLayoutParams(l);
+            add(v, 16);
+        } else {
+            boolean app = s.ways.contains(4), code = s.ways.contains(3), mail = s.ways.contains(2);
+            if (app) {
+                text("Now confirm the sign-in in the Steam app, then come back here.", 16, WHITE);
+                button("Open the Steam app", true, new Runnable() { @Override public void run() { steamApp(); } });
+            }
+            else if (s.ways.contains(5)) text("Steam has sent you an e-mail. Press the link in it, then come back here.", 16, WHITE);
+            else if (!code && !mail) text("Signing in…", 16, WHITE);
+            if (code || mail) {
+                text(mail && !code ? "Type the code that Steam has sent you by e-mail:" : app ? "Or type the code that Steam Guard shows in the Steam app:" : "Type the code that Steam Guard shows in the Steam app:", 15, GREY);
+                final android.widget.EditText f = field("Code", android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+                if (w.wrongCode) text("This code was not right. Steam makes a new one every half minute.", 14, WARN);
+                button(w.code != null ? "Checking…" : "Send code", !app, new Runnable() { @Override public void run() {
+                    String c = f.getText().toString().replaceAll("\\s", "").toUpperCase(java.util.Locale.ROOT);
+                    if (c.length() < 4 || w.code != null) return;
+                    w.wrongCode = false;
+                    w.code = c;
+                } });
+            }
         }
+        if (s != null) text("Steam asks about a sign-in from \"" + SteamAccount.device() + "\". Say yes only if you started it here just now.", 13, DIM);
+        button("Cancel", false, new Runnable() { @Override public void run() { w.stop = true; w.wipe(); wait = null; show(); } });
+        close();
+        handler.postDelayed(new Runnable() { @Override public void run() {
+            if (!visible || sub != 7 || wait != w) return;
+            if (w.finished) {
+                wait = null;
+                steamNews = w.error;
+                if (w.error == null) { sub = 6; sendAchievements(true); scroll.scrollTo(0, 0); }
+                show();
+            }
+            else if (!w.state().equals(state)) show();
+            else handler.postDelayed(this, 400);
+        } }, 400);
+    }
+
+    private void steamApp() {
+        Intent i = getPackageManager().getLaunchIntentForPackage(STEAM_APP);
+        try { if (i == null) message("The Steam app is not on this phone. Confirm on the phone that has it, or type the code."); else startActivity(i); } catch (RuntimeException e) { message("Please open the Steam app yourself."); }
+    }
+
+    private android.graphics.Bitmap picture(boolean[][] q) {
+        int one = Math.max(1, dp(250) / (q.length + 8)), n = (q.length + 8) * one;
+        int[] c = new int[n * n];
+        for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) { int i = x / one - 4, j = y / one - 4; c[y * n + x] = i >= 0 && j >= 0 && i < q.length && j < q.length && q[j][i] ? Color.BLACK : Color.WHITE; }
+        return android.graphics.Bitmap.createBitmap(c, n, n, android.graphics.Bitmap.Config.ARGB_8888);
+    }
+
+    /** With a password, or without one by QR code. */
+    private void signIn(String account, char[] password) {
+        final Wait w = new Wait();
+        w.account = account;
+        w.password = password;
+        wait = w;
+        final SteamAccount a = new SteamAccount(this);
+        steamNews = null;
+        go(7);
+        new Thread("steam sign-in") { @Override public void run() {
+            try { confirm(w, a); } catch (Exception e) { Log.w(TAG, "steam sign-in " + e.getClass().getSimpleName()); w.error = "The sign-in did not work. Please try again."; }
+            w.wipe();
+            w.finished = true;
+        } }.start();
+    }
+
+    /** Asks Steam every few seconds. The connection may break while the Steam app is in front: then a new one goes on with the same sign-in. */
+    private static void confirm(Wait w, SteamAccount a) throws Exception {
+        SteamLink l = null;
+        SteamLink.SignIn s = null;
+        long end = android.os.SystemClock.elapsedRealtime() + 5 * 60000;
+        try {
+            while (!w.stop) {
+                if (android.os.SystemClock.elapsedRealtime() > end) { w.error = "The sign-in took too long. Please try again."; return; }
+                try {
+                    if (l == null) l = SteamLink.open();
+                    if (s == null) {
+                        char[] p = w.password;
+                        if (w.account != null && p == null) return; // cancelled
+                        s = w.account == null ? l.begin(SteamAccount.device()) : l.begin(w.account, p, SteamAccount.device());
+                        w.wipe();
+                        w.begun = s;
+                    }
+                    String c = w.code;
+                    if (c != null) { boolean good = l.code(s, c); w.wrongCode = !good; w.code = null; }
+                    if (l.poll(s)) { if (!w.stop) a.signIn(s.account, s.token); return; }
+                } catch (SteamLink.Refused e) {
+                    Log.w(TAG, e.getMessage());
+                    w.error = s != null ? "The sign-in was refused or has expired. Please try again."
+                            : e.code == 5 && w.account != null ? "The account name or the password is wrong."
+                            : e.code == 84 ? "Too many tries. Steam wants you to wait a while." : "Steam did not allow a sign-in just now. Please try again later.";
+                    return;
+                } catch (IOException e) {
+                    if (l != null) l.close();
+                    l = null;
+                    if (s == null) { w.error = "Steam could not be reached. Check your internet connection."; return; }
+                }
+                for (int i = 0; i < s.seconds * 5 && !w.stop && (w.code == null || i < 3); i++) Thread.sleep(200);
+            }
+        } finally { if (l != null) l.close(); }
+    }
+
+    /** loud: the player asked for it, so say how it went. Else only good news. */
+    private void sendAchievements(final boolean loud) {
+        final SteamAccount a = new SteamAccount(this);
+        if (sending || !(loud ? a.signedIn() : a.something())) return;
+        sending = true;
+        if (loud) steamNews = null;
+        new Thread("steam") { @Override public void run() {
+            String news = null;
+            try {
+                List<String> l = a.send();
+                if (!l.isEmpty()) news = "New on Steam: " + android.text.TextUtils.join(", ", l);
+                else if (loud) news = "Steam has everything.";
+            }
+            catch (SteamLink.Refused e) { Log.w(TAG, "achievements: " + e.getMessage()); if (loud && !e.signInGone()) news = "Steam did not take the achievements (result " + e.code + "). Please try again later."; }
+            catch (Exception e) { Log.w(TAG, "achievements: " + e.getClass().getSimpleName()); if (loud) news = "Steam could not be reached. Your achievements are safe on this phone and are sent later."; }
+            final String n = news;
+            handler.post(new Runnable() { @Override public void run() { sending = false; if (n != null) steamNews = n; if (visible && sub == 6 && wait == null) show(); } });
+        } }.start();
     }
 
     // ---- save games
 
     private void savesScreen() {
-        head();
+        head("Save games", null);
         final SaveFiles s = new SaveFiles(getExternalFilesDir(null));
-        text("Save games", 22, Color.WHITE);
-        text("Export puts all your saves into one file, as a backup or for another phone. Uninstalling the app deletes the saves in it, but not an exported file.", 15, 0xFFD0D0D0);
-        if (s.any()) button("Export saves", true, new Runnable() { @Override public void run() {
-            files(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/zip").putExtra(Intent.EXTRA_TITLE, "signalis-saves-" + new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(new java.util.Date()) + ".zip"), EXPORT);
-        } });
-        else text("There are no saved games on this phone yet.", 15, 0xFFB0B0B0);
-        text("Import takes such a file. It also takes saves of the PC version: zip the folder save, which is inside SIGNALIS_Data.", 15, 0xFFD0D0D0);
-        button("Import saves", !s.any(), new Runnable() { @Override public void run() {
+        card();
+        heading("Export", "Puts all your saves into one file, as a backup or for another phone. Uninstalling the app deletes the saves in it, but not an exported file.");
+        if (s.any()) button("Export saves", true, new Runnable() { @Override public void run() { files(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/zip").putExtra(Intent.EXTRA_TITLE, "signalis-saves-" + new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(new java.util.Date()) + ".zip"), EXPORT); } });
+        else text("There are no saved games on this phone yet.", 15, GREY);
+        card();
+        heading("Import", "Takes an exported file. It also takes saves of the PC version: zip the folder save, which is inside SIGNALIS_Data. The import replaces the saves in the app, but you can undo it.");
+        button("Import saves", !s.any(), new Runnable() { @Override public void run() { 
             if (gameRuns()) { message("The game is still open. Save and close it first."); return; }
             if (!s.any()) { pickSaves(); return; }
             ask("The import replaces all saves in the app. The saves you have now are kept and can be brought back here, until the next import.", "Choose file", new Runnable() { @Override public void run() { pickSaves(); } });
-        } });
-        if (s.canUndo()) button("Undo the last import", false, new Runnable() { @Override public void run() {
+         } });
+        if (s.canUndo()) button("Undo the last import", false, new Runnable() { @Override public void run() { 
             if (gameRuns()) { message("The game is still open. Save and close it first."); return; }
             ask("Bring back the saves from before the last import?", "Bring back", new Runnable() { @Override public void run() {
                 try { s.undo(); show(); message("Your saves from before are back."); } catch (IOException e) { Log.e(TAG, "undo", e); message("This did not work. Your saves were not changed."); }
             } });
-        } });
-        button("Back", false, new Runnable() { @Override public void run() { go(0); } });
+         } });
+        close();
     }
 
     private void pickSaves() { files(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*"), IMPORT); }
@@ -436,18 +672,18 @@ public final class LauncherActivity extends Activity {
     // ---- problem report
 
     private void reportScreen() {
-        head();
-        text("Report a problem", 22, Color.WHITE);
-        text("1. Save the report file. It holds your phone model, the settings, and the technical log of the last two starts. It holds no save games. Nothing is sent by itself.\n\n"
-                + "2. Open the bug form on GitHub. Phone, Android and app version are filled in already.\n\n"
-                + "3. Say what happened, and attach the report file in the last field.", 15, 0xFFD0D0D0);
-        text("Make the report soon after the problem, before you restart the phone.", 14, 0xFFB0B0B0);
-        button("1. Save report file", true, new Runnable() { @Override public void run() { withReport(0); } });
-        button("2. Open bug form", false, new Runnable() { @Override public void run() { open(form()); } });
-        button("Share the report instead", false, new Runnable() { @Override public void run() { withReport(1); } });
-        button("Look at the report", false, new Runnable() { @Override public void run() { withReport(2); } });
-        button("All known problems", false, new Runnable() { @Override public void run() { open(ISSUES); } });
-        button("Back", false, new Runnable() { @Override public void run() { go(0); } });
+        head("Report a problem", "Make the report soon after the problem, before you restart the phone. Nothing is sent by itself.");
+        card();
+        heading("1.  Save the report file", "It holds your phone model, the settings, and the technical log of the last two starts. It holds no save games and no Steam sign-in.");
+        button("Save report file", true, new Runnable() { @Override public void run() { withReport(0); } });
+        card();
+        heading("2.  Open the bug form", "On GitHub. Phone, Android and app version are filled in already. Say what happened, and attach the report file in the last field.");
+        button("Open bug form", false, new Runnable() { @Override public void run() { open(form()); } });
+        card();
+        row("Share the report instead", null, new Runnable() { @Override public void run() { withReport(1); } });
+        row("Look at the report", null, new Runnable() { @Override public void run() { withReport(2); } });
+        row("All known problems", null, new Runnable() { @Override public void run() { open(ISSUES); } });
+        close();
     }
 
     private String form() {
@@ -541,10 +777,8 @@ public final class LauncherActivity extends Activity {
         stepText = text("", 16, Color.WHITE);
         bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         bar.setMax(1000);
-        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-1, -2);
-        l.topMargin = dp(16);
-        page.addView(bar, l);
-        text("This takes a few minutes. You can use other apps meanwhile.", 14, 0xFFB0B0B0);
+        add(bar, 16);
+        text("This takes a few minutes. You can use other apps meanwhile.", 14, GREY);
         button("Cancel", false, new Runnable() { @Override public void run() { if (job != null) job.stop = true; } });
         update();
     }
@@ -566,7 +800,7 @@ public final class LauncherActivity extends Activity {
             button("Copy details for a report", false, new Runnable() { @Override public void run() {
                 ((ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("details", details));
             } });
-            text(details, 12, 0xFF909090).setTextIsSelectable(true);
+            text(details, 12, DIM).setTextIsSelectable(true);
         }
     }
 
@@ -587,6 +821,7 @@ public final class LauncherActivity extends Activity {
         super.onActivityResult(request, result, data);
         if (request == SAVE) { if (result == RESULT_OK && data != null && data.getData() != null) saveReport(data.getData()); return; }
         if (request == DRIVER) { if (result == RESULT_OK && data != null && data.getData() != null) installDriver(data.getData()); return; }
+        if (request == TROPHIES) { if (result == RESULT_OK && data != null && data.getData() != null) exportTrophies(data.getData()); return; }
         if (request == EXPORT || request == IMPORT) { if (result == RESULT_OK && data != null && data.getData() != null) { if (request == EXPORT) exportSaves(data.getData()); else importSaves(data.getData()); } return; }
         if (request != PICK || result != RESULT_OK || data == null || data.getData() == null || job != null) return;
         final Uri tree = data.getData();
@@ -642,6 +877,8 @@ public final class LauncherActivity extends Activity {
         Intent game = new Intent().setClassName(this, own ? "local.signalisport.launcher.GameActivity" : "com.unity3d.player.UnityPlayerActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         String arguments = set.unityArguments();
         if (arguments != null) game.putExtra("unity", arguments);
+        new SteamAccount(this).later();
+        PlayTime.begin(this);
         startActivity(game);
     }
 
@@ -679,26 +916,4 @@ public final class LauncherActivity extends Activity {
         }
         return s.toString();
     }
-
-    private TextView text(String s, int size, int color) {
-        TextView t = new TextView(this);
-        t.setText(s); t.setTextSize(size); t.setTextColor(color);
-        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-1, -2);
-        l.topMargin = dp(14);
-        page.addView(t, l);
-        return t;
-    }
-
-    private void button(String s, boolean main, final Runnable r) {
-        Button b = new Button(this);
-        b.setText(s); b.setAllCaps(false); b.setTextSize(16); b.setTextColor(Color.WHITE); b.setMinHeight(dp(52));
-        b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(main ? 0xFFB3261E : 0xFF2A2E33));
-        b.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { r.run(); } });
-        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-1, -2);
-        l.topMargin = dp(main ? 20 : 8);
-        page.addView(b, l);
-        if (main) b.requestFocus();
-    }
-
-    private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
 }

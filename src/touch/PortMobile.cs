@@ -8,6 +8,8 @@
 //   oldlamp=true        for tests: the flashlight as the PC game has it, see PortFlashlight
 //   wide=true           picture as wide as the phone instead of 16:9, see PortWide
 //   autoaim=true        the aim stick points at the nearest enemy, see PortAutoAim
+//   view=first|shoulder  the rooms through Elster's eyes or over her shoulder, see PortView
+//   viewspeed=20..300  how fast the view turns there, in percent (0.3.9 wrote slow, normal or fast)
 //   skipintro=true      no logos at the start, see OpeningCards
 //   potato=true         the game's own Low-Performance GPU mode, and no fog, mirrors and small extra lights
 // It also writes game.log (this start) and game.old.log (the start before), for problem reports, and keeps the last log
@@ -39,24 +41,60 @@ public static class PortMobile
 
 	public static void Read(string[] rows)
 	{
-		showFps = potato = skipIntro = PortWide.on = PortAutoAim.on = false; limit = lines = 0;
+		showFps = potato = skipIntro = PortWide.on = PortAutoAim.on = false; PortView.view = PortView.View.Off; PortView.speed = 1f; limit = lines = 0;
 		foreach (string row in rows)
 		{
 			int at = row.IndexOf('=');
 			if (at < 1) continue;
 			string key = row.Substring(0, at).Trim(), value = row.Substring(at + 1).Trim();
 			int n;
-			if (key == "fps") showFps = value == "true";
-			else if (key == "check") PortShaderCheck.on = value == "true";
+			if (Live(key, value)) continue;
+			if (key == "check") PortShaderCheck.on = value == "true";
 			else if (key == "format8") PortScreenFormat.force = value == "true";
 			else if (key == "oldlamp") PortFlashlight.old = value == "true";
 			else if (key == "skipintro") skipIntro = value == "true";
-			else if (key == "autoaim") PortAutoAim.on = value == "true";
 			else if (key == "wide") PortWide.on = value == "true";
 			else if (key == "potato") potato = value == "true";
 			else if (key == "limit" && int.TryParse(value, out n) && (n == 30 || n == 60)) limit = n;
 			else if (key == "lines" && int.TryParse(value, out n) && (n == 360 || n == 720 || n == 1080)) lines = n;
 		}
+	}
+
+	/// <summary>The settings that can change while the game runs.</summary>
+	static bool Live(string key, string value)
+	{
+		int n;
+		if (key == "fps") showFps = value == "true";
+		else if (key == "autoaim") PortAutoAim.on = value == "true";
+		else if (key == "view") PortView.view = value == "first" ? PortView.View.First : value == "shoulder" ? PortView.View.Shoulder : PortView.View.Off;
+		else if (key == "viewspeed") PortView.speed = value == "slow" ? 0.6f : value == "fast" ? 1.6f : int.TryParse(value, out n) && n >= 20 && n <= 300 ? n / 100f : 1f;
+		else return false;
+		return true;
+	}
+
+	static string Now { get { return "fps=" + showFps + " autoaim=" + PortAutoAim.on + " view=" + PortView.view + " viewspeed=" + Mathf.RoundToInt(PortView.speed * 100f); } }
+
+	/// <summary>The player went to the launcher while the game was running and came back: take over what he changed there.</summary>
+	public static void Again(string[] rows)
+	{
+		string was = Now;
+		foreach (string row in rows)
+		{
+			int at = row.IndexOf('=');
+			if (at > 0) Live(row.Substring(0, at).Trim(), row.Substring(at + 1).Trim());
+		}
+		if (Now != was) Debug.Log("[PortMobile] changed: " + Now);
+	}
+
+	static void Front(bool front)
+	{
+		if (!front) return;
+		try
+		{
+			string ini = Path.Combine(Application.persistentDataPath, "mobile.ini");
+			if (File.Exists(ini)) Again(File.ReadAllLines(ini));
+		}
+		catch (Exception e) { Debug.LogWarning("[PortMobile] mobile.ini: " + e.Message); }
 	}
 
 	/// <summary>The size to draw for a screen of w x h, or the same size when nothing has to change.</summary>
@@ -88,6 +126,7 @@ public static class PortMobile
 		catch (Exception e) { Debug.LogWarning("[PortMobile] controls.ini: " + e.Message); }
 #if PORT_ANDROID && !UNITY_EDITOR
 		OpenLog(dir);
+		Application.focusChanged += Front;
 #endif
 	}
 
@@ -112,7 +151,7 @@ public static class PortMobile
 			_log.WriteLine(SystemInfo.processorType + ", " + SystemInfo.systemMemorySize + " MB");
 			_log.WriteLine(SystemInfo.graphicsDeviceName + ", " + SystemInfo.graphicsDeviceType + ", " + SystemInfo.graphicsDeviceVersion);
 			_log.WriteLine("screen " + Screen.width + "x" + Screen.height + " " + Screen.currentResolution.refreshRate + " Hz, compute " + SystemInfo.supportsComputeShaders + ", main screen " + (PortScreenFormat.Needed ? "RGBA8" : "RGBA16"));
-			_log.WriteLine("mobile fps=" + showFps + " limit=" + limit + " lines=" + lines + " potato=" + potato + " wide=" + PortWide.on + " skipintro=" + skipIntro + " autoaim=" + PortAutoAim.on);
+			_log.WriteLine("mobile " + Now + " limit=" + limit + " lines=" + lines + " potato=" + potato + " wide=" + PortWide.on + " skipintro=" + skipIntro);
 			Application.logMessageReceivedThreaded += Log;
 			SceneManager.sceneLoaded += (scene, mode) => Write("scene " + scene.name);
 			Application.lowMemory += () => Write("LOW MEMORY");
